@@ -1,1 +1,35 @@
+# app/version.js의 버전이 바뀌면 버전 태그(v13.0.0 등)와 릴리스를 자동으로 만듦
+# 릴리스 설명은 CHANGELOG.md의 해당 버전 항목을 사용
+name: 버전 릴리스
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/version.js']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 버전 읽기
+        id: v
+        run: |
+          VER=$(grep -oP "APP_VERSION\s*=\s*'\K[^']+" app/version.js)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+      - name: 변경 이력에서 해당 버전 항목 추출
+        run: |
+          awk -v v="## [${{ steps.v.outputs.ver }}]" 'index($0,v)==1{f=1;next} /^## \[/{if(f)exit} f' CHANGELOG.md > notes.md || true
+          [ -s notes.md ] || echo "변경 이력(CHANGELOG.md)에 이 버전 항목이 없습니다." > notes.md
+      - name: 태그·릴리스 만들기(이미 있으면 건너뜀)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.v.outputs.ver }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG 이미 있음"; exit 0; fi
+          gh release create "$TAG" --title "Simple Viewer $TAG" --notes-file notes.md --target "$GITHUB_SHA"
 
