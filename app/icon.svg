@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Simple Viewer 아이콘 원본: 따뜻한 파스텔 녹색 바탕, 둥근 흰색 S, 오른쪽 아래 작은 v -->
+  <rect width="512" height="512" rx="112" fill="#9CC79A"/>
+  <path d="M318 168c-14-24-40-38-70-38-40 0-70 24-70 56 0 34 30 48 70 58s74 26 74 62c0 34-32 60-76 60-34 0-62-16-76-42"
+        fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 340l22 44 22-44" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
