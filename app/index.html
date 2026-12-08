@@ -16,7 +16,7 @@
       var night = false;
       if (st.dark === 'system') night = matchMedia('(prefers-color-scheme: dark)').matches;
       if (st.dark === 'time') { var tm = function (x) { x = (x || '0:0').split(':'); return (+x[0] || 0) * 60 + (+x[1] || 0); }, a = tm(st.darkFrom), b = tm(st.darkTo), d = new Date(), c = d.getHours() * 60 + d.getMinutes(); night = a !== b && (a < b ? c >= a && c < b : c >= a || c < b); }
-      if (lo.eink) bg = '#FFFFFF'; else if (night && !dark(bg)) bg = '#16191E';
+      if (st.eink || (lo.eink && st.eink === undefined)) bg = '#FFFFFF'; else if (night && !dark(bg)) bg = '#16191E';
       return bg;
     } catch (e) { return '#FFFFFF'; }
   };
@@ -242,34 +242,6 @@ button{cursor:pointer}
 .tm{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px}
 .tm input{width:auto!important;padding:6px 8px!important}
 @media (prefers-reduced-motion:reduce){ .chrome{transition:none} #syncBtn.busy svg{animation:none;opacity:.4} }
-/* ---- 화면 스타일 ---- */
-#text{max-width:var(--rmaxw,44em)}
-#reader.skin-chat,#reader.skin-doc{display:grid}
-#reader.skin-chat{grid-template-columns:260px 1fr;grid-template-rows:1fr auto}
-#reader.skin-chat #skinSide{grid-row:1/3;grid-column:1;overflow-y:auto;padding:calc(var(--sat) + 12px) 10px 12px;
-  background:color-mix(in srgb,var(--rbg) 94%,var(--rfg));border-right:1px solid color-mix(in srgb,var(--rfg) 10%,transparent);font-family:var(--ui)}
-#reader.skin-chat #page{grid-row:1;grid-column:2}
-#reader.skin-chat #skinInput{grid-row:2;grid-column:2;padding:10px 18% calc(var(--sab) + 14px);font-family:var(--ui)}
-#skinSide button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--rfg);border-radius:10px;padding:9px 12px;font-size:14px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#skinSide button.cur{background:color-mix(in srgb,var(--rfg) 10%,transparent);font-weight:600}
-#skinNew{margin-bottom:10px;border:1px solid color-mix(in srgb,var(--rfg) 18%,transparent)!important}
-#skinInput{display:flex;align-items:center;gap:10px}
-#skinInput input{flex:1;border:1px solid color-mix(in srgb,var(--rfg) 20%,transparent);background:color-mix(in srgb,var(--rbg) 92%,var(--rfg));color:var(--rfg);
-  border-radius:24px;padding:13px 20px;font-size:15px}
-#skinStatus{font-size:12px;opacity:.6;font-variant-numeric:tabular-nums}
-#reader.skin-doc{grid-template-rows:auto 1fr auto}
-#reader.skin-doc #skinBar{grid-row:1;display:flex;align-items:center;gap:6px;padding:calc(var(--sat) + 8px) 14px 8px;font-family:var(--ui);font-size:14px;
-  background:color-mix(in srgb,var(--rbg) 90%,var(--rfg));border-bottom:1px solid color-mix(in srgb,var(--rfg) 12%,transparent)}
-#skinDocName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#skinBar button{border:1px solid color-mix(in srgb,var(--rfg) 18%,transparent);background:transparent;color:var(--rfg);border-radius:6px;padding:5px 10px;font-size:13px}
-#reader.skin-doc #page{grid-row:2;background:color-mix(in srgb,var(--rbg) 82%,var(--rfg))}
-#reader.skin-doc #skinInput{grid-row:3;padding:4px 14px calc(var(--sab) + 4px);background:color-mix(in srgb,var(--rbg) 90%,var(--rfg));font-family:var(--ui)}
-#reader.skin-doc #skinInput input{display:none}
-.paper{position:absolute;z-index:0;background:var(--rbg);box-shadow:0 1px 4px rgba(0,0,0,.18)}
-#reader.skin-doc #text{position:relative;z-index:1}
-#reader.skin-doc:not(.paged) #text{background:var(--rbg);box-shadow:0 1px 4px rgba(0,0,0,.18);margin:16px auto}
-@media (max-width:899px){ #reader.skin-chat{grid-template-columns:1fr} #reader.skin-chat #skinSide{display:none} #reader.skin-chat #page,#reader.skin-chat #skinInput{grid-column:1} #reader.skin-chat #skinInput{padding:8px 12px calc(var(--sab) + 10px)} }
 /* 전자잉크: 대비 최대, 잔상 유발 효과 제거 */
 :root.themed{--paper:var(--tbg);--ink:var(--tfg);--card:color-mix(in srgb,var(--tbg) 93%,var(--tfg));
   --line:color-mix(in srgb,var(--tfg) 18%,var(--tbg));--mute:color-mix(in srgb,var(--tfg) 62%,var(--tbg));
@@ -309,9 +281,13 @@ button{cursor:pointer}
 .rgb input[type=color]{width:40px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0;background:transparent}
 .rgb label{display:flex;align-items:center;gap:4px;color:var(--mute);font-size:13px}
 .rgb input[type=number]{width:58px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--paper);font-size:15px}
-.adv > .field:last-child{border-bottom:0}
+/* 휴식 알림: 화면 가운데 100pt '휴식' + 남은 초 */
+#rest{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--paper);color:var(--ink);font-family:var(--ui);text-align:center;cursor:pointer}
+#rest b{display:block;font-size:100pt;line-height:1.1;font-weight:700}
+#rest span{display:block;font-size:40pt;font-variant-numeric:tabular-nums;margin-top:8px}
+#rest small{display:block;font-size:14px;color:var(--mute);margin-top:18px}
 .ver{font-size:12px;color:var(--mute);text-align:center;margin:14px 0 0}
-#text{letter-spacing:var(--rls,0)}
+#text{letter-spacing:var(--rls,0);-webkit-text-stroke:var(--rstroke,0) currentColor}
 /* TXT 웹소설 정리: 화면 표시만 바꿈(문단 번호·하이라이트 위치는 원본 그대로) */
 #text.tidy p{white-space:pre-line;padding-bottom:.7em}
 #text.tidy p.blank{display:none}
@@ -366,10 +342,7 @@ button{cursor:pointer}
 
 <!-- 리더 -->
 <section id="reader" class="screen hide-chrome" hidden>
-  <aside id="skinSide" hidden><button id="skinNew">＋ 새 항목</button><div id="skinList"></div></aside>
-  <div id="skinBar" hidden><span id="skinDocName"></span><button data-act="smaller" aria-label="글자 작게">가−</button><button data-act="bigger" aria-label="글자 크게">가+</button><button data-act="find" aria-label="찾기">찾기</button><button data-act="toc" aria-label="목차">목차</button></div>
-  <div id="page" tabindex="0"><div id="paperA" class="paper" hidden></div><div id="paperB" class="paper" hidden></div><div id="text"></div><div id="pdfView" hidden></div></div>
-  <div id="skinInput" hidden><input type="search" id="skinQ" placeholder="메시지를 입력하세요" enterkeyhint="search"><span id="skinStatus"></span></div>
+  <div id="page" tabindex="0"><div id="text"></div><div id="pdfView" hidden></div></div>
   <div id="loading" hidden></div>
   <header id="rtop" class="chrome">
     <button class="icon-btn" id="backBtn" aria-label="서재로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -402,6 +375,8 @@ button{cursor:pointer}
 <div class="scrim" id="styleScrim" hidden></div>
 <div class="sheet" id="styleSheet" role="dialog" aria-label="보기 설정" hidden>
   <div class="grab"></div>
+  <div class="field"><span class="lbl">보기 설정 적용 범위</span><div class="chips" id="syncChips">
+    <button data-sync="1">모든 기기 공통</button><button data-sync="0">이 기기만 따로</button></div></div>
   <div class="field" id="pdfField" hidden><span class="lbl">PDF 보기 (이 책만)</span><div class="chips" id="pdfChips">
     <button data-pdf="page">원본 페이지</button><button data-pdf="text">글자만(TXT처럼)</button></div></div>
   <div class="field" id="comicField" hidden><span class="lbl">만화·이미지 보기</span><div class="chips" id="comicChips">
@@ -416,7 +391,7 @@ button{cursor:pointer}
   </div>
   <div class="field pair">
     <div><span class="lbl">줄 간격</span><div class="step"><button data-k="lh" data-d="-0.1" aria-label="줄 간격 좁게">−</button><output id="o-lh"></output><button data-k="lh" data-d="0.1" aria-label="줄 간격 넓게">+</button></div></div>
-    <div><span class="lbl">글자 간격</span><div class="step"><button data-k="ls" data-d="-0.01" aria-label="글자 간격 좁게">−</button><output id="o-ls"></output><button data-k="ls" data-d="0.01" aria-label="글자 간격 넓게">+</button></div></div>
+    <div><span class="lbl">글자 간격</span><div class="step"><button data-k="lsp" data-d="-0.5" aria-label="글자 간격 좁게">−</button><output id="o-lsp"></output><button data-k="lsp" data-d="0.5" aria-label="글자 간격 넓게">+</button></div></div>
   </div>
   <div class="field pair">
     <div><span class="lbl">좌우 여백</span><div class="step"><button data-k="margin" data-d="-4" aria-label="좌우 여백 좁게">−</button><output id="o-margin"></output><button data-k="margin" data-d="4" aria-label="좌우 여백 넓게">+</button></div></div>
@@ -430,6 +405,8 @@ button{cursor:pointer}
       <div class="rgb" data-for="fg"><b>글자</b><input type="color" id="fgPick" aria-label="글자색 고르기">
         <label>R<input type="number" min="0" max="255" data-c="0"></label><label>G<input type="number" min="0" max="255" data-c="1"></label><label>B<input type="number" min="0" max="255" data-c="2"></label></div>
     </details>
+    <label class="toggle" style="margin-top:12px">전자잉크 모드 <input type="checkbox" id="einkToggle"></label>
+    <span class="lbl" style="margin-top:4px">흰 바탕·검은 글자 고정, 화면 효과·반투명·그림자 제거, 대비 강화</span>
   </div>
   <div class="field"><span class="lbl">자동 다크모드</span><div class="chips" id="darkChips">
     <button data-dark="off">끔</button><button data-dark="system">시스템 설정 따라</button><button data-dark="time">시간 지정</button></div>
@@ -442,24 +419,10 @@ button{cursor:pointer}
     <span class="lbl" style="margin-top:6px">블루투스 페이지 넘김 리모컨·키보드(방향키, PageUp/Down, 스페이스)와 볼륨 키(기기가 전달하는 경우)로도 넘어갑니다.</span></div>
   <div class="field" id="tapField"><label class="toggle">스크롤 모드에서도 화면을 눌러 한 화면씩 넘기기 <input type="checkbox" id="tapToggle"></label></div>
   <div class="field" id="spreadField"><label class="toggle">큰 화면에서 2쪽 보기 <input type="checkbox" id="spreadToggle"></label></div>
-  <div class="field"><span class="lbl">TXT 웹소설 정리</span>
+  <div class="field"><span class="lbl">서식 정리 (TXT)</span>
     <label class="toggle">문단 정리 (빈 줄·앞 공백 정리, 문단 간격 일정하게) <input type="checkbox" id="tidyToggle"></label>
     <label class="toggle" style="margin-top:10px">대화문 구분 (대화는 위아래 띄우고, 서술은 들여쓰기) <input type="checkbox" id="dlgToggle"></label></div>
-  <details class="field adv"><summary>고급 설정</summary>
-    <div class="field"><span class="lbl">보기 설정 적용 범위</span><div class="chips" id="syncChips">
-      <button data-sync="1">모든 기기 공통</button><button data-sync="0">현재 사용하는 기기만 적용</button></div></div>
-    <div class="field"><label class="toggle">전자잉크 모드 (현재 사용하는 기기만 적용) <input type="checkbox" id="einkToggle"></label>
-      <span class="lbl" style="margin-top:6px">흰 바탕·검은 글자 고정, 화면 효과·반투명·그림자 제거, 대비 강화</span></div>
-    <div class="field"><span class="lbl">화면 스타일 (현재 사용하는 기기만 적용)</span><div class="chips" id="skinChips">
-      <button data-skin="basic">기본</button><button data-skin="chat">대화형</button><button data-skin="doc">문서형</button></div></div>
-    <div class="field"><span class="lbl">본문 폭 (현재 사용하는 기기만 적용)</span><div class="chips" id="widthChips">
-      <button data-width="normal">보통</button><button data-width="wide">넓게</button><button data-width="max">최대</button></div></div>
-    <div class="field"><span class="lbl">브라우저 탭 이름·아이콘 (현재 사용하는 기기만 적용)</span>
-      <input type="search" id="tabTitle" maxlength="40" placeholder="Simple Viewer">
-      <div class="chips" id="iconChips" style="margin-top:8px">
-        <button data-icon="book">기본</button><button data-icon="doc">문서</button><button data-icon="chat">대화</button><button data-icon="sheet">표</button><button data-icon="custom">내 이미지 선택</button></div>
-      <input type="file" id="iconInput" accept="image/*" hidden></div>
-  </details>
+  <div class="field"><label class="toggle">휴식 알림 (20분 읽으면 20초 휴식) <input type="checkbox" id="restToggle"></label></div>
   <p class="ver" data-ver></p>
 </div>
 
@@ -544,6 +507,7 @@ button{cursor:pointer}
 </div>
 
 <div id="toast" hidden></div>
+<div id="rest" role="alertdialog" aria-label="휴식" hidden><div><b>휴식</b><span id="restSec">20</span><small>화면을 누르면 닫힙니다</small></div></div>
 <div id="statusFill" aria-hidden="true"></div>
 <script>
 'use strict';
@@ -579,15 +543,13 @@ const THEMES = [
   { name: '라이트', bg: '#FFFFFF', fg: '#1F1F1F' },
   { name: '다크', bg: '#16191E', fg: '#B8BCB4' },
   { name: '세피아', bg: '#F4ECD8', fg: '#5B4636' },
-  { name: '세이지그린', bg: '#DFE8D6', fg: '#2B3A28' },
-  { name: '전자잉크', bg: '#FFFFFF', fg: '#000000' }
+  { name: '세이지그린', bg: '#DFE8D6', fg: '#2B3A28' }
 ];
 const NIGHT = { bg: '#16191E', fg: '#B8BCB4' };
 const DEF = { font: 'NotoSerifKR', size: 19, lh: 1.8, margin: 22, bg: '#FFFFFF', fg: '#1F1F1F', tap: true, mode: 'page',
   axis: 'x', spread: false, dark: 'off', darkFrom: '19:00', darkTo: '07:00', weight: 400, vmargin: 0,
-  ls: 0, tidy: false, dlg: false, comic: 'single', t: 0 };
-const LIM = { size: [12, 36], lh: [1.3, 2.6], margin: [8, 48], vmargin: [0, 80], weight: [400, 700], ls: [-0.05, 0.2] };
-const WEIGHT_NAME = { 400: '보통', 500: '약간 굵게', 600: '굵게', 700: '아주 굵게' };
+  lsp: 0, tidy: false, dlg: false, comic: 'single', eink: false, rest: false, t: 0 };
+const LIM = { size: [12, 36], lh: [1.3, 2.6], margin: [8, 48], vmargin: [0, 80], weight: [400, 900], lsp: [-1, 5] };
 
 const S = {
   token: LS.get('token', ''),
@@ -601,8 +563,12 @@ const S = {
   book: null, first: 0, last: -1, openSeq: 0, pdfCur: 0
 };
 if (!S.prog.notes) S.prog.notes = {};
-S.local = Object.assign({ eink: false, syncSet: true, skin: 'basic', width: 'normal', tabTitle: 'Simple Viewer', tabIcon: 'book' }, LS.get('local', {}));
-if (S.local.tabTitle === 'Viewer') S.local.tabTitle = 'Simple Viewer';   // 이전 이름 기본값 이전
+S.local = Object.assign({ syncSet: true }, LS.get('local', {}));
+// v13.1: 전자잉크 모드는 보기 설정(공통/기기별 적용 범위 따름)으로 이동. 화면 스타일·본문 폭·탭 이름·아이콘 제거
+if (S.local.eink && LS.get('settings', {}).eink === undefined) { S.set.eink = true; LS.set('settings', S.set); }
+for (const k of ['eink', 'skin', 'width', 'tabTitle', 'tabIcon', 'tabIconData']) delete S.local[k];
+if (!S.local.dev) S.local.dev = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);   // 기기 구분용(다른 기기 이어 읽기 위치 판단)
+LS.set('local', S.local);
 if (!FONTS.some(f => f.id === S.set.font) && !String(S.set.font).startsWith('u:')) S.set.font = DEF.font;   // 없어진 글꼴 → 기본
 if (S.local.weight && S.set.weight === 400 && S.local.weight !== 400) S.set.weight = S.local.weight;   // 이전 버전 값 이전
 delete S.local.weight;
@@ -1238,24 +1204,12 @@ function chunkEl(k) {
 /* 페이지 모드: 다단(column) 배치. 2쪽 보기면 화면당 2단 */
 let PG = { W: 1, pm: 0 };
 const spreadOn = () => S.set.spread && page.clientWidth >= 900 && page.clientWidth > page.clientHeight;
-const lineCap = () => ({ normal: 40, wide: 64, max: 1e6 })[S.local.width] || 40;
-/* 문서형: 단(쪽) 뒤에 종이 모양 배치 */
-function placePaper(H) {
-  const on = S.local.skin === 'doc' && isFlow() && paged();
-  for (const [k, el] of [[0, $('#paperA')], [1, $('#paperB')]]) {
-    if (!on || (k === 1 && !PG.two)) { el.hidden = true; continue; }
-    const colW = parseFloat(textEl.style.columnWidth), gap = parseFloat(textEl.style.columnGap);
-    const left = PG.pm + k * (colW + gap) - Math.min(28, PG.pm * .6);
-    el.hidden = false;
-    el.style.left = left + 'px'; el.style.width = (colW + 2 * Math.min(28, PG.pm * .6)) + 'px';
-    el.style.top = '8px'; el.style.height = (H - 16) + 'px';
-  }
-}
+const lineCap = () => 40;   // 한 줄 최대 글자 수(읽기 편한 폭)
 function layoutPaged() {
   const t = textEl.style;
   if (!isFlow() || !paged()) {
     for (const k of ['width', 'height', 'columnWidth', 'columnGap', 'paddingLeft', 'paddingRight', 'transform']) t[k] = '';
-    page.scrollLeft = 0; S.pageIdx = 0; placePaper(0); return;
+    page.scrollLeft = 0; S.pageIdx = 0; return;
   }
   const pr = page.getBoundingClientRect();
   const W = pr.width, H = page.clientHeight;
@@ -1273,7 +1227,6 @@ function layoutPaged() {
     t.columnWidth = (W - 2 * pm) + 'px'; t.columnGap = (2 * pm) + 'px';
   }
   t.height = H + 'px';
-  placePaper(H);
   const cs = getComputedStyle(textEl);
   textEl.style.setProperty('--colh', Math.max(120, H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 8) + 'px');
 }
@@ -1408,7 +1361,7 @@ function turn(d) {
   clearTimeout(recTimer); recTimer = setTimeout(recordPos, 700);
 }
 const pctOf = i => units() > 1 ? i / (units() - 1) * 100 : 100;
-function updatePct(p) { $('#pct').textContent = p.toFixed(1) + '%'; if (!seeking) $('#seek').value = Math.round(p * 10); try { skinStatus(); } catch {} }
+function updatePct(p) { $('#pct').textContent = p.toFixed(1) + '%'; if (!seeking) $('#seek').value = Math.round(p * 10); }
 
 /* ---------- PDF 원본 페이지 ---------- */
 let pdfSeq = 0;
@@ -1633,7 +1586,15 @@ function recordPos() {
   const p = getPos(); if (!p) return;
   const prev = S.prog.files[S.book.id] || {};
   if (!prev.del && prev.i === p.i && prev.pm === curPm() && Math.abs((prev.f || 0) - p.f) < 0.02) return;
-  const rec = { name: S.book.name, i: p.i, f: +p.f.toFixed(3), pct: +pctOf(p.i).toFixed(1), t: Date.now(), a: anchorOf(p.i) };
+  const rec = { name: S.book.name, i: p.i, f: +p.f.toFixed(3), pct: +pctOf(p.i).toFixed(1), t: Date.now(), a: anchorOf(p.i), d: S.local.dev };
+  // 다른 기기에서 이어 읽을 때 쓸 위치: 이 화면 맨 아래에서 세 문단 위(큰 화면에서 본 내용을 작은 화면에서 다시 넘기지 않도록)
+  if (isFlow()) {
+    const solid = k => !!(blockText(k).trim() || (S.book.lines[k] && S.book.lines[k].img));
+    let b = lastVisible(), n = 0;
+    while (b > p.i && !solid(b)) b--;   // 맨 아래 빈 줄은 건너뜀
+    while (b > p.i && n < 2) { b--; if (solid(b)) n++; }
+    if (b > p.i) { rec.bi = b; rec.ba = anchorOf(b); }
+  }
   if (S.book.kind === 'pdf') { rec.pm = curPm(); rec.pg = curPg(p.i); rec.pdfMode = S.book.view === 'pdfpage' ? 'page' : 'text'; }
   S.prog.files[S.book.id] = rec;
   LS.set('prog', S.prog); markDirty();
@@ -2110,6 +2071,8 @@ function fixByAnchor(i, a) {
 function startPos(rec) {
   if (!rec || rec.del) return { i: 0, f: 0 };
   const B = S.book;
+  if (isFlow() && rec.bi != null && rec.d && rec.d !== S.local.dev && rec.pm === curPm())
+    return { i: fixByAnchor(rec.bi, rec.ba), f: 0 };   // 다른 기기 기록: 그 화면 아래쪽 문단부터
   if (B.kind !== 'pdf') return { i: fixByAnchor(rec.i || 0, rec.a), f: rec.f || 0 };
   if (rec.pm === curPm()) return { i: fixByAnchor(rec.i || 0, rec.a), f: rec.f || 0 };
   const pg = rec.pg || 0;
@@ -2169,7 +2132,7 @@ async function openBook(id, name, sha) {
     }
     B.loading = false;
     $('#loading').hidden = true;
-    applyView(); rebuildMarks(); renderSkinSide();
+    applyView(); rebuildMarks();
     const sp = startPos(rec);
     goTo(sp.i, sp.f);
     page.focus({ preventScroll: true });
@@ -2488,14 +2451,16 @@ function renderFontChips() {
   $('#ufList').innerHTML = S.userFonts.map(f => `<div class="cache-row"><span class="n">${esc(f.name)}</span><span class="s">${fmtSize(f.size || 0)}</span><button data-ufdel="${esc(f.name)}">삭제</button></div>`).join('');
   for (const b of $('#fontChips').children) b.setAttribute('aria-pressed', b.dataset.font === S.set.font);
 }
-const FONT_W = { NotoSerifKR: [400, 500, 600, 700], NotoSansKR: [400, 500, 600, 700], Hahmlet: [400, 500, 600, 700],
-  NanumMyeongjo: [400, 700, 800], NanumGothic: [400, 700, 800], GowunBatang: [400, 700] };
-const fontWeight = id => { const ws = FONT_W[id] || [400, 700], w = S.set.weight || 400; return ws.find(x => x >= w) || ws[ws.length - 1]; };
+/* 글꼴마다 실제로 있는 굵기. 없는 단계는 가장 가까운 아래 굵기 + 획 덧칠로 차이를 냄 */
+const FONT_W = { NotoSerifKR: [400, 500, 600, 700, 800, 900], NanumMyeongjo: [400, 700, 800], NanumGothic: [400, 700, 800] };
+const fontWs = id => FONT_W[id] || (String(id).startsWith('u:') ? [400] : [400, 700]);
+const fontWeight = id => { const ws = fontWs(id), w = S.set.weight || 400; return ws.filter(x => x <= w).pop() || ws[0]; };
+const weightStroke = id => Math.max(0, (S.set.weight || 400) - fontWeight(id)) / 100 * 0.012;   // em
 async function ensureFont(id) {
   const f = fontById(id);
   if (f.user) { try { await loadUserFont(f.user); } catch { toast('내 글꼴을 불러오지 못했습니다. 기본 글꼴로 표시합니다.'); } return; }
   if (!f.g) return;
-  const w = fontWeight(id), ws = [...new Set([400, w, 700].filter(x => (FONT_W[id] || [400, 700]).includes(x)))].sort((a, b) => a - b);
+  const w = fontWeight(id), ws = [...new Set([400, w, 700].filter(x => fontWs(id).includes(x)))].sort((a, b) => a - b);
   const lid = 'font-' + f.id + '-' + ws.join('-');
   if (!document.getElementById(lid)) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = lid;
@@ -2519,7 +2484,7 @@ function nightOn() {
   return false;
 }
 const EINK = { bg: '#FFFFFF', fg: '#000000' };
-const colors = () => S.local.eink ? EINK : nightOn() && !isDark(S.set.bg) ? NIGHT : { bg: S.set.bg, fg: S.set.fg };
+const colors = () => S.set.eink ? EINK : nightOn() && !isDark(S.set.bg) ? NIGHT : { bg: S.set.bg, fg: S.set.fg };
 let lastNight = null;
 function applySettings() {
   const R = $('#reader').style, s = S.set, c = colors();
@@ -2529,16 +2494,16 @@ function applySettings() {
   R.setProperty('--rsize', s.size + 'px'); R.setProperty('--rlh', s.lh);
   R.setProperty('--rmargin', s.margin + 'px');
   R.setProperty('--rvmargin', (s.vmargin || 0) + 'px');
-  R.setProperty('--rweight', (s.weight || 400) > 400 ? fontWeight(s.font) : 400);
-  R.setProperty('--rls', (s.ls || 0) + 'em');
+  R.setProperty('--rweight', fontWeight(s.font));
+  R.setProperty('--rstroke', weightStroke(s.font).toFixed(3) + 'em');
+  R.setProperty('--rls', (s.lsp || 0) + 'px');
   const txtBook = S.book && S.book.kind === 'txt';
   textEl.classList.toggle('tidy', !!(txtBook && s.tidy)); textEl.classList.toggle('dlg', !!(txtBook && s.dlg));
-  document.documentElement.classList.toggle('eink', !!S.local.eink);
-  applySkin();
-  $('#einkToggle').checked = !!S.local.eink;
+  document.documentElement.classList.toggle('eink', !!s.eink);
+  $('#einkToggle').checked = !!s.eink; $('#restToggle').checked = !!s.rest;
   syncChrome();
   $('#o-size').textContent = s.size + 'px'; $('#o-lh').textContent = s.lh.toFixed(1); $('#o-margin').textContent = s.margin + 'px'; $('#o-vmargin').textContent = (s.vmargin || 0) + 'px';
-  $('#o-weight').textContent = WEIGHT_NAME[s.weight || 400] || s.weight; $('#o-ls').textContent = ((s.ls || 0) >= 0 ? '+' : '') + Math.round((s.ls || 0) * 100) + '%';
+  $('#o-weight').textContent = s.weight || 400; $('#o-lsp').textContent = (s.lsp || 0).toFixed(1);
   $('#bgPick').value = s.bg; $('#fgPick').value = s.fg;
   for (const box of document.querySelectorAll('.rgb')) { const rgb = hexToRgb(s[box.dataset.for]); for (const inp of box.querySelectorAll('input[type=number]')) if (document.activeElement !== inp) inp.value = rgb[+inp.dataset.c]; }
   $('#tapToggle').checked = !!s.tap; $('#spreadToggle').checked = !!s.spread;
@@ -2556,57 +2521,6 @@ function applySettings() {
   if (!themed) $('#customColors').open = true;
   if (S.book && !S.book.loading) applyView();
   if (S.book && S.book.pdf && !isFlow()) pdfView.classList.toggle('inv', isDark(c.bg));
-}
-const ICONS = {
-  book: '<path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5z" fill="none" stroke="#555" stroke-width="1.6"/><path d="M19 4h-6v16a2 2 0 0 1 2-2h4z" fill="none" stroke="#555" stroke-width="1.6"/>',
-  doc: '<path d="M6 3h8l4 4v14H6z" fill="#fff" stroke="#555" stroke-width="1.6"/><path d="M9 11h6M9 14h6M9 17h4" stroke="#555" stroke-width="1.4"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4z" fill="#fff" stroke="#555" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="#555" stroke-width="1.4"/>',
-  sheet: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="#fff" stroke="#555" stroke-width="1.6"/><path d="M4 9h16M4 14h16M10 4v16" stroke="#555" stroke-width="1.3"/>'
-};
-function applySkin() {
-  const L = S.local, R = $('#reader');
-  R.classList.toggle('skin-chat', L.skin === 'chat'); R.classList.toggle('skin-doc', L.skin === 'doc');
-  $('#skinSide').hidden = L.skin !== 'chat'; $('#skinInput').hidden = L.skin === 'basic'; $('#skinBar').hidden = L.skin !== 'doc';
-  R.style.setProperty('--rmaxw', ({ normal: '44em', wide: '66em', max: 'none' })[L.width] || '44em');
-  document.title = (L.tabTitle || '').trim() || 'Simple Viewer';
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + (ICONS[L.tabIcon] || ICONS.book) + '</svg>';
-  $('#fav').href = L.tabIcon === 'custom' && L.tabIconData ? L.tabIconData : L.tabIcon && L.tabIcon !== 'book' && ICONS[L.tabIcon] ? 'data:image/svg+xml,' + encodeURIComponent(svg) : 'icon-192.png';
-  const press = (sel, attr, val) => { for (const b of $(sel).children) b.setAttribute('aria-pressed', b.dataset[attr] === val); };
-  press('#skinChips', 'skin', L.skin); press('#widthChips', 'width', L.width); press('#iconChips', 'icon', L.tabIcon);
-  if (document.activeElement !== $('#tabTitle')) $('#tabTitle').value = L.tabTitle || '';
-  renderSkinSide();
-}
-function renderSkinSide() {
-  if (S.local.skin === 'basic' || !S.book) return;
-  $('#skinDocName').textContent = S.book.name || '';
-  if (S.local.skin !== 'chat') return;
-  const toc = S.book.toc || [], cur = !S.book.loading && getPos() ? getPos().i : 0;
-  let k0 = -1; toc.forEach((x, k) => { if (x.i <= cur) k0 = k; });
-  $('#skinList').innerHTML = toc.length
-    ? toc.slice(0, 2000).map((x, k) => `<button data-sk="${k}" class="${k === k0 ? 'cur' : ''}">${esc(x.title)}</button>`).join('')
-    : `<button class="cur">${esc((S.book.name || '').replace(BOOK_RE, ''))}</button>`;
-}
-function skinStatus() {
-  if (S.local.skin === 'basic' || !S.book || S.book.loading) return;
-  const p = getPos(); if (!p) return;
-  $('#skinStatus').textContent = S.local.skin === 'doc' ? `${(S.book.name || '').replace(BOOK_RE, '')} · 진행 ${pctOf(p.i).toFixed(1)}%` : pctOf(p.i).toFixed(1) + '%';
-  if (S.local.skin === 'chat') { const c = $('#skinList .cur'), toc = S.book.toc || []; let k0 = -1; toc.forEach((x, k) => { if (x.i <= p.i) k0 = k; }); if (!c || +c.dataset.sk !== k0) renderSkinSide(); }
-}
-$('#skinList').onclick = e => { const b = e.target.closest('button[data-sk]'); if (!b || !S.book) return; const x = S.book.toc[+b.dataset.sk]; goTo(x.i, 0); S.book.moved = true; recordPos(); skinStatus(); };
-$('#skinNew').onclick = () => { if (S.book) closeBook(); };
-$('#skinQ').addEventListener('keydown', e => { if (e.key !== 'Enter' || !S.book) return; const q = e.target.value.trim(); e.target.value = ''; if (!q) return; openSheet('find'); $('#findQ').value = q; runFind(); });
-$('#skinBar').onclick = e => {
-  const b = e.target.closest('button[data-act]'); if (!b || !S.book) return;
-  const a = b.dataset.act;
-  if (a === 'smaller' || a === 'bigger') changeSetting({ size: Math.max(LIM.size[0], Math.min(LIM.size[1], S.set.size + (a === 'bigger' ? 1 : -1))) });
-  else if (a === 'find') $('#findBtn').click(); else if (a === 'toc') $('#panelBtn').click();
-};
-async function changeLocal(patch) {
-  const keep = S.book && !S.book.loading ? getPos() : null;
-  Object.assign(S.local, patch); LS.set('local', S.local);
-  await ensureFont(S.set.font);
-  applySettings();
-  if (keep) requestAnimationFrame(() => goTo(keep.i, keep.f));
 }
 async function changeSetting(patch) {
   const keep = S.book && !S.book.loading ? getPos() : null;
@@ -2665,21 +2579,6 @@ $('#ufList').onclick = async e => {
 };
 chip('#themeSw', b => changeSetting({ bg: b.dataset.bg, fg: b.dataset.fg }));
 chip('#modeChips', b => changeSetting({ mode: b.dataset.mode }));
-chip('#skinChips', b => changeLocal({ skin: b.dataset.skin }));
-chip('#widthChips', b => changeLocal({ width: b.dataset.width }));
-chip('#iconChips', b => { if (b.dataset.icon === 'custom') $('#iconInput').click(); else changeLocal({ tabIcon: b.dataset.icon }); });
-$('#iconInput').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const url = URL.createObjectURL(f), im = new Image(); im.src = url; await im.decode();
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const k = Math.min(64 / im.naturalWidth, 64 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-    c.getContext('2d').drawImage(im, (64 - w) / 2, (64 - h) / 2, w, h); URL.revokeObjectURL(url);
-    changeLocal({ tabIcon: 'custom', tabIconData: c.toDataURL('image/png') });
-    toast('탭 아이콘을 바꿨습니다.');
-  } catch { toast('이미지를 읽을 수 없습니다.'); }
-};
-$('#tabTitle').addEventListener('input', e => { S.local.tabTitle = e.target.value; LS.set('local', S.local); document.title = e.target.value.trim() || 'Simple Viewer'; });
 chip('#syncChips', b => {
   const on = b.dataset.sync === '1'; if (on === !!S.local.syncSet) return;
   S.local.syncSet = on; LS.set('local', S.local);
@@ -2710,7 +2609,8 @@ $('#bgPick').onchange = e => changeSetting({ bg: e.target.value.toUpperCase() })
 $('#fgPick').onchange = e => changeSetting({ fg: e.target.value.toUpperCase() });
 $('#tapToggle').onchange = e => changeSetting({ tap: e.target.checked });
 $('#spreadToggle').onchange = e => changeSetting({ spread: e.target.checked });
-$('#einkToggle').onchange = e => changeLocal({ eink: e.target.checked });
+$('#einkToggle').onchange = e => changeSetting({ eink: e.target.checked });
+$('#restToggle').onchange = e => { changeSetting({ rest: e.target.checked }); restReset(); };
 $('#tidyToggle').onchange = e => changeSetting({ tidy: e.target.checked });
 $('#dlgToggle').onchange = e => changeSetting({ dlg: e.target.checked });
 chip('#comicChips', b => { if (b.dataset.comic !== S.set.comic) changeSetting({ comic: b.dataset.comic }); });
@@ -2844,6 +2744,25 @@ $('#wipeBtn').onclick = () => {
   afterForget('동기화 기록을 모두 삭제했습니다.');
 };
 
+/* ---------- 휴식 알림: 읽기 화면을 실제로 본 시간이 20분 쌓이면 20초 휴식 화면 ---------- */
+const REST_EVERY = 20 * 60 * 1000, REST_SEC = 20;
+let restAcc = 0, restLast = Date.now(), restTimer = 0;
+function restReset() { restAcc = 0; restLast = Date.now(); }
+function restHide() { clearInterval(restTimer); $('#rest').hidden = true; restReset(); }
+function restShow() {
+  let n = REST_SEC; $('#restSec').textContent = n + '초'; $('#rest').hidden = false;
+  hideSelBar(); clearInterval(restTimer);
+  restTimer = setInterval(() => { n--; if (n <= 0) restHide(); else $('#restSec').textContent = n + '초'; }, 1000);
+}
+$('#rest').onclick = restHide;
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(now - restLast, 10000); restLast = now;
+  const reading = S.set.rest && S.book && !$('#reader').hidden && document.visibilityState === 'visible' && $('#rest').hidden;
+  if (!reading) return;
+  restAcc += dt;
+  if (restAcc >= REST_EVERY) restShow();
+}, 5000);
+
 /* ---------- 토스트 ---------- */
 let toastTimer = 0;
 function toast(text, actionLabel, action) {
@@ -2869,7 +2788,7 @@ document.addEventListener('visibilitychange', async () => {
 window.addEventListener('pagehide', () => { if (S.book && !S.book.loading) recordPos(); pushProg(); });
 
 /* ---------- 시작 ---------- */
-try { if (!S.local.eink && !LS.get('einkHint', false) && matchMedia('(update: slow)').matches) { LS.set('einkHint', true); setTimeout(() => toast('전자잉크 화면으로 보입니다. 보기 설정(Aa)에서 전자잉크 모드를 켜 보세요.'), 1500); } } catch {}
+try { if (!S.set.eink && !LS.get('einkHint', false) && matchMedia('(update: slow)').matches) { LS.set('einkHint', true); setTimeout(() => toast('전자잉크 화면으로 보입니다. 보기 설정(Aa)에서 전자잉크 모드를 켜 보세요.'), 1500); } } catch {}
 applySettings();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 
