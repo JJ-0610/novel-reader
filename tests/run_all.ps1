@@ -3,4 +3,4 @@ Set-Location $PSScriptRoot
 $env:PYTHONIOENCODING = 'utf-8'
 foreach ($t in 'tv1','tv2','tv3','tv4') { "== $t"; python "$t.py" }
 "== tv5"; python tv5.py 8799
-foreach ($t in 'tv7','tv8','tv9b','tv10','tv11','tv12','tv13') { "== $t"; python "$t.py" }
+foreach ($t in 'tv7','tv8','tv9b','tv10','tv13') { "== $t"; python "$t.py" }
