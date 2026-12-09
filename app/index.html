@@ -23,7 +23,7 @@
   if (sa) { var bg = window.__early(); document.documentElement.style.backgroundColor = bg; window.__earlyBg = bg; }
 })();
 </script>
-<script src="version.js"></script>
+<script>self.APP_VERSION = '13.2.1';   /* tools/bump-version.ps1이 version.js·sw.js와 함께 올림 */</script>
 <title>Simple Viewer</title>
 <meta name="theme-color" content="#FAFAF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,13 +39,13 @@
 })();
 </script>
 <meta name="apple-mobile-web-app-title" content="Simple Viewer">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" id="fav" href="icon-192.png">
+<!-- 아이콘 주소 끝의 ?i=2: 아이콘을 바꿀 때 숫자를 올리면 브라우저가 예전 아이콘 기억을 버림 -->
+<link rel="manifest" href="manifest.webmanifest?i=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?i=2">
+<link rel="icon" type="image/svg+xml" href="icon.svg?i=2">
+<link rel="icon" type="image/png" sizes="192x192" id="fav" href="icon-192.png?i=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" id="font-NotoSerifKR">
-<style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><style>
 :root{
   --paper:#FAFAF7; --ink:#1D2230; --mute:#6B7080; --line:#E2E3DE; --card:#FFFFFF;
   --accent:#2C4278; --accent-ink:#FFFFFF; --warn:#B3261E;
@@ -2118,7 +2118,7 @@ async function openBook(id, name, sha) {
     const [got] = await Promise.all([
       loadBook(id, name, sha),
       pullProg().catch(e => { if (e.status === 401) throw e; }),
-      ensureFont(S.set.font)
+      fontQuick(S.set.font)
     ]);
     if (seq !== S.openSeq) return;
     if (got.from === 'offline') toast('인터넷 연결이 없어 기기에 보관된 내용으로 엽니다.');
@@ -2484,7 +2484,7 @@ async function ensureFont(id) {
   const f = fontById(id);
   if (f.user) { try { await loadUserFont(f.user); } catch { toast('내 글꼴을 불러오지 못했습니다. 기본 글꼴로 표시합니다.'); } return; }
   if (!f.g) return;
-  const w = fontWeight(id), ws = [...new Set([400, w, 700].filter(x => fontWs(id).includes(x)))].sort((a, b) => a - b);
+  const ws = [fontWeight(id)];   // 지금 쓰는 굵기 하나만 받음(한글 글꼴은 굵기마다 파일이 많아 느려짐)
   const lid = 'font-' + f.id + '-' + ws.join('-');
   if (!document.getElementById(lid)) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = lid;
@@ -2492,7 +2492,14 @@ async function ensureFont(id) {
     document.head.appendChild(l);
     await new Promise(res => { l.onload = l.onerror = res; setTimeout(res, 3000); });
   }
-  try { await Promise.race([document.fonts.load('20px "' + f.fam + '"', '가나다'), new Promise(r => setTimeout(r, 3000))]); } catch {}
+  try { await Promise.race([document.fonts.load(ws[0] + ' 20px "' + f.fam + '"', '가나다'), new Promise(r => setTimeout(r, 3000))]); } catch {}
+}
+/* 책 열 때: 글꼴이 0.8초 안에 준비되면 바로 쓰고, 아니면 먼저 열어 두고 도착하면 읽던 위치 그대로 다시 그림 */
+function fontQuick(id) {
+  const p = ensureFont(id);
+  return Promise.race([p.then(() => false), new Promise(r => setTimeout(() => r(true), 800))]).then(late => {
+    if (late) p.then(() => { if (S.book && !S.book.loading && S.set.font === id) { const k = getPos(); applySettings(); goTo(k.i, k.f); } });
+  });
 }
 const isDark = hex => { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return ((n >> 16 & 255) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) < 128; };
 const hexToRgb = hex => { const n = parseInt(String(hex || '#000000').replace('#', ''), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -2828,8 +2835,9 @@ async function checkUpdate(manual) {
     const r = await fetch('version.js?nocache=' + Date.now(), { cache: 'no-store' });
     const m = (await r.text()).match(/APP_VERSION\s*=\s*'([^']+)'/);
     if (!r.ok || !m) throw new Error('');
-    if (m[1] !== APP_VERSION) toast('새 버전 v' + m[1] + '이 있습니다.', '업데이트', applyUpdate);
-    else if (manual) toast('최신 버전입니다 (v' + APP_VERSION + ').');
+    if (m[1] === APP_VERSION) { if (manual) toast('최신 버전입니다 (v' + APP_VERSION + ').'); return; }
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {}
+    if (manual) toast('새 버전 v' + m[1] + '을 받았습니다. 다음에 열 때 적용됩니다.', '지금 적용', applyUpdate);
   } catch { if (manual) toast('버전을 확인하지 못했습니다(인터넷 연결 확인).'); }
 }
 async function applyUpdate() {
@@ -2839,8 +2847,18 @@ async function applyUpdate() {
   location.reload();
 }
 $('#updateBtn').onclick = () => checkUpdate(true);
+/* 자동 업데이트(알림 없음): 새 버전은 서비스워커가 뒤에서 받아 두고, 다음에 앱을 열 때 적용.
+   홈 화면 앱은 껐다 켜지 않고 이어지는 경우가 많아, 새 버전을 받은 뒤 앱으로 돌아오면 읽던 위치를 저장하고 조용히 다시 엶 */
+let updateReady = false;
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { updateReady = true; });
 setTimeout(() => checkUpdate(false), 4000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVerCheck > 3600e3) checkUpdate(false); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const busy = [...document.querySelectorAll('.sheet')].some(s => !s.hidden) || (S.book && S.book.loading);   // 메모 입력 등 작업 중이면 다음 기회로
+  if (updateReady && !busy) { updateReady = false; applyUpdate(); return; }
+  if (Date.now() - lastVerCheck > 3600e3) checkUpdate(false);
+});
 window.addEventListener('hashchange', () => {
   if (location.hash !== '#upload') return;
   history.replaceState(null, '', location.pathname + location.search);

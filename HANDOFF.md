@@ -1,6 +1,6 @@
 # Simple Viewer 인수인계 문서
 
-작성일: 2026-11-26 · 갱신: 2026-12-09 · 앱 버전: `app/version.js` 13.2.0 (서비스워커 캐시 `viewer-13.2.0`)
+작성일: 2026-11-26 · 갱신: 2026-12-09 · 앱 버전: `app/version.js` 13.2.1 (서비스워커 캐시 `viewer-13.2.1`)
 
 ## 0-1. v13.1·13.2 변경 (2026-12-08~09)
 
@@ -25,7 +25,7 @@
 | 노치 | 홈 화면 앱 + 어두운 바탕이면 상태바 스타일 `black-translucent`(본문 바탕이 노치까지), 밝은 바탕은 `default` + theme-color. 색 변경 시 기존 재시작 처리로 반영 |
 | 입력 | 키: →/PageDown/Enter/Space/AudioVolumeDown/MediaTrackNext = 다음, 반대 = 이전. mediaSession nexttrack/previoustrack |
 | PDF | 캔버스 화소 상한 8MP, 다음 쪽 미리 그리기(최근 4쪽 보관) |
-| 버전 관리 | `app/version.js` 단일 관리, 설정·계정 시트 하단 버전 표시, 새 버전 알림(시작 4초 후·복귀 시 1시간 간격), `CHANGELOG.md`, `tools/bump-version.ps1`, `.github/workflows/pages.yml`·`release.yml` |
+| 버전 관리 | `tools/bump-version.ps1`이 `app/version.js`·`sw.js`·`index.html`의 APP_VERSION을 함께 올림, 설정·계정 시트 하단 버전 표시, v13.2.1부터 알림 없이 자동 업데이트(아래 sw.js 참조), `CHANGELOG.md`, `tools/bump-version.ps1`, `.github/workflows/pages.yml`·`release.yml` |
 | 배포 방식 변경 | `app/` 6개 파일 수동 업로드 → 폴더 전체 업로드 + Pages Source "GitHub Actions" |
 
 v13 미검증: 실기기 전반(노치 black-translucent, 볼륨 키 전달 여부, 페이지 터너), 대용량 CBZ 웹툰 성능, GitHub Actions 실제 실행. Playwright 자동 테스트(tv1~tv13)는 작성·수정했으나 작성 PC에서 실행 권한이 막혀 미실행. 문서 해석기(MD·HTML·FB2·RTF)·그림 크기 판독·설정 배치·TXT 정리는 브라우저에서 직접 확인함.
@@ -94,7 +94,7 @@ v13 미검증: 실기기 전반(노치 black-translucent, 볼륨 키 전달 여�
 | 설정 | `applySettings()`, `changeSetting()`, `changeLocal()`, `applySkin()`, `syncChrome()` | |
 | 시작 | 파일 끝 즉시실행 함수 | `#upload`/`#shared` 처리, 읽던 책 복귀 |
 
-`app/sw.js`: 앱 파일 네트워크 우선 캐시, jsDelivr 라이브러리 캐시, 안드로이드 공유하기(POST `/share-target`) 처리.
+`app/sw.js`(v13.2.1~): 앱 파일은 기기 보관본 우선(`viewer-<버전>`, 설치 때 `cache:reload`로 새로 받음). 새 버전은 sw.js의 APP_VERSION이 바뀌면 브라우저가 뒤에서 설치·교체(skipWaiting) → 다음 실행부터 적용. 홈 화면 앱이 이어서 켜진 경우 `controllerchange` 후 앱 복귀 시(시트가 열려 있지 않을 때) 위치 저장 후 다시 엶. 글꼴(`viewer-fonts`)·pdf.js·JSZip(`viewer-libs`)은 버전과 무관하게 유지. 안드로이드 공유하기(POST `/share-target`) 처리. 아이콘 주소의 `?i=2`는 아이콘을 바꿀 때 올림(index.html·manifest·sw.js SHELL).
 
 ## 5. 데이터 형식
 
