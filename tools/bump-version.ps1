@@ -21,6 +21,13 @@ switch ($Part) { 'major' { $ma++; $mi = 0; $pa = 0 } 'minor' { $mi++; $pa = 0 } 
 $new = "$ma.$mi.$pa"
 $js = [regex]::Replace($js, "APP_VERSION\s*=\s*'[^']*'", "APP_VERSION = '$new'")
 [IO.File]::WriteAllText($verFile, $js, $utf8)
+# 같은 버전을 서비스워커(바뀌어야 기기가 새 버전을 받음)와 index.html(화면 표시)에도 적용
+foreach ($f in 'app\sw.js', 'app\index.html') {
+  $p = Join-Path $root $f
+  $t = [IO.File]::ReadAllText($p, $utf8)
+  $t = [regex]::Replace($t, "APP_VERSION\s*=\s*'\d+\.\d+\.\d+'", "APP_VERSION = '$new'")
+  [IO.File]::WriteAllText($p, $t, $utf8)
+}
 
 $log = [IO.File]::ReadAllText($logFile, $utf8)
 $head = '## [다음 버전]'

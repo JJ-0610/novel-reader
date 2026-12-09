@@ -25,9 +25,9 @@ cd ..
 | tv8.py | 쪽마다 왼쪽 시작 위치 동일(밀림 없음), 톱니 아이콘, 상태바 색 태그 |
 | tv9b.py | 쪽 하단 빈칸(마지막 쪽 제외 1줄 미만) |
 | tv10.py | 6,000문단 책 700쪽 연속 넘김 연속성 |
-| tv11.py | 서재·읽기 통합 테마, 대화형·문서형 화면, 탭 이름, 색 변경 시 재시작 복귀 |
-| tv12.py | 설정창 흰색, 탭 아이콘 이미지 지정 |
-| tv13.py | 새 형식(DOCX·ODT·FB2·RTF·MD·HTML·CBZ·이미지), 만화 한 쪽·양면·웹툰·위치 복귀, TXT 정리, 설정 2열·RGB·테마5, 볼륨·PageUp 키 (PASS/FAIL 출력) |
+| tv13.py | 새 형식(DOCX·ODT·FB2·RTF·MD·HTML·CBZ·이미지), 만화 한 쪽·양면·웹툰·위치 복귀, 서식 정리, 설정 2열·RGB·테마4·적용 범위 맨 위·글자 간격/굵기 숫자·전자잉크 모드·휴식 알림, 볼륨·PageUp 키 (PASS/FAIL 출력) |
+
+tv11.py·tv12.py는 v13.1에서 삭제된 기능(화면 스타일·본문 폭·탭 이름/아이콘)용이라 run_all에서 뺌(참고용 보관).
 
 Windows: `powershell -ExecutionPolicy Bypass -File tests\run_all.ps1` (라이브러리는 `npm pack` 대신 registry.npmjs.org의 tgz를 받아 `tar -xzf`로 `libs/pdfjs-dist-3.11.174`, `libs/jszip-3.10.1`에 풀어도 됨)
 
