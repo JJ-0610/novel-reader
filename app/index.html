@@ -287,6 +287,31 @@ button{cursor:pointer}
 #rest span{display:block;font-size:40pt;font-variant-numeric:tabular-nums;margin-top:8px}
 #rest small{display:block;font-size:14px;color:var(--mute);margin-top:18px}
 .ver{font-size:12px;color:var(--mute);text-align:center;margin:14px 0 0}
+/* ---- v13.2: 시트 글자·선택지 통일 (제목 12pt, 설명·선택지 10pt, 같은 글꼴) ---- */
+.sheet{--t-title:12pt;--t-desc:10pt;--opt-h:48px}
+.pair .lbl{display:block;margin-bottom:10px}
+.sheet h2,.field > .lbl,.pair .lbl,.toggle,.custom summary{font-family:var(--ui);font-size:var(--t-title);font-weight:700;color:var(--ink);line-height:1.4}
+.field > .lbl{margin-bottom:10px}
+.sheet h2{margin:4px 0 8px}
+.desc,.sheet .info,.quote,.drop span,.rgb label,.tm,.up-row,.cache-row,.li .go small{font-family:var(--ui);font-size:var(--t-desc);color:var(--mute);line-height:1.55}
+.desc{display:block;font-weight:400;margin-top:4px}
+.toggle .desc{margin-top:2px}
+.toggle > span{flex:1;min-width:0}
+.custom{margin-top:12px;font-size:var(--t-desc)}
+.custom summary{color:var(--accent)}
+.chips,.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#fontChips{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}
+.chips button,.tabs button,.swatches button{min-width:0;min-height:var(--opt-h);height:auto;padding:4px 6px;border:1px solid var(--line);border-radius:12px;
+  font-family:var(--ui);font-size:var(--t-desc);font-weight:400;line-height:1.3;word-break:keep-all;display:grid;place-items:center;text-align:center}
+.chips button,.tabs button,.swatches button{padding:4px 2px}
+.chips button,.tabs button{background:transparent;color:var(--ink)}
+.swatches{gap:8px}
+.chips button[aria-pressed=true],.tabs button[aria-selected=true],.swatches button[aria-pressed=true]{border-color:var(--accent);color:inherit;font-weight:700;box-shadow:inset 0 0 0 1px var(--accent)}
+.chips button[aria-pressed=true],.tabs button[aria-selected=true]{color:var(--accent)}
+.swatches small{font-size:inherit;margin-top:0}
+.step button{height:var(--opt-h);border-radius:12px}
+.step output,.pair .step output{font-size:var(--t-title);font-family:var(--ui)}
+.li .go{font-size:var(--t-title)}
 #text{letter-spacing:var(--rls,0);-webkit-text-stroke:var(--rstroke,0) currentColor}
 /* TXT 웹소설 정리: 화면 표시만 바꿈(문단 번호·하이라이트 위치는 원본 그대로) */
 #text.tidy p{white-space:pre-line;padding-bottom:.7em}
@@ -380,11 +405,11 @@ button{cursor:pointer}
   <div class="field" id="pdfField" hidden><span class="lbl">PDF 보기 (이 책만)</span><div class="chips" id="pdfChips">
     <button data-pdf="page">원본 페이지</button><button data-pdf="text">글자만(TXT처럼)</button></div></div>
   <div class="field" id="comicField" hidden><span class="lbl">만화·이미지 보기</span><div class="chips" id="comicChips">
-    <button data-comic="single">한 쪽</button><button data-comic="spread">양면</button><button data-comic="spreadR">양면(오른쪽부터)</button><button data-comic="webtoon">웹툰 스크롤</button></div></div>
+    <button data-comic="single">한 쪽</button><button data-comic="spread">양면</button><button data-comic="spreadR">오른쪽부터 양면</button><button data-comic="webtoon">웹툰 스크롤</button></div></div>
   <div class="field"><span class="lbl">글꼴</span><div class="chips" id="fontChips"></div>
     <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" hidden>
     <div id="ufList" style="margin-top:8px"></div>
-    <span class="lbl" style="margin-top:6px">내 글꼴은 저장소에 보관되어 모든 기기에서 사용. 글꼴 사용권(라이선스)은 직접 확인하세요.</span></div>
+    <span class="desc" style="margin-top:8px">내 글꼴은 저장소에 보관되어 모든 기기에서 사용. 글꼴 사용권(라이선스)은 직접 확인하세요.</span></div>
   <div class="field pair">
     <div><span class="lbl">글자 크기</span><div class="step"><button data-k="size" data-d="-1" aria-label="글자 작게">−</button><output id="o-size"></output><button data-k="size" data-d="1" aria-label="글자 크게">+</button></div></div>
     <div><span class="lbl">글자 굵기</span><div class="step"><button data-k="weight" data-d="-100" aria-label="가늘게">−</button><output id="o-weight"></output><button data-k="weight" data-d="100" aria-label="굵게">+</button></div></div>
@@ -405,8 +430,7 @@ button{cursor:pointer}
       <div class="rgb" data-for="fg"><b>글자</b><input type="color" id="fgPick" aria-label="글자색 고르기">
         <label>R<input type="number" min="0" max="255" data-c="0"></label><label>G<input type="number" min="0" max="255" data-c="1"></label><label>B<input type="number" min="0" max="255" data-c="2"></label></div>
     </details>
-    <label class="toggle" style="margin-top:12px">전자잉크 모드 <input type="checkbox" id="einkToggle"></label>
-    <span class="lbl" style="margin-top:4px">흰 바탕·검은 글자 고정, 화면 효과·반투명·그림자 제거, 대비 강화</span>
+    <label class="toggle" style="margin-top:12px"><span>전자잉크 모드<span class="desc">흰 바탕·검은 글자 고정, 화면 효과·반투명·그림자 제거, 대비 강화</span></span><input type="checkbox" id="einkToggle"></label>
   </div>
   <div class="field"><span class="lbl">자동 다크모드</span><div class="chips" id="darkChips">
     <button data-dark="off">끔</button><button data-dark="system">시스템 설정 따라</button><button data-dark="time">시간 지정</button></div>
@@ -416,13 +440,13 @@ button{cursor:pointer}
     <button data-mode="page">페이지 넘김</button><button data-mode="scroll">스크롤</button></div></div>
   <div class="field"><span class="lbl">화면을 눌러 넘기는 위치</span><div class="chips" id="axisChips">
     <button data-axis="x">왼쪽·오른쪽</button><button data-axis="y">위·아래</button></div>
-    <span class="lbl" style="margin-top:6px">블루투스 페이지 넘김 리모컨·키보드(방향키, PageUp/Down, 스페이스)와 볼륨 키(기기가 전달하는 경우)로도 넘어갑니다.</span></div>
-  <div class="field" id="tapField"><label class="toggle">스크롤 모드에서도 화면을 눌러 한 화면씩 넘기기 <input type="checkbox" id="tapToggle"></label></div>
-  <div class="field" id="spreadField"><label class="toggle">큰 화면에서 2쪽 보기 <input type="checkbox" id="spreadToggle"></label></div>
+    <span class="desc" style="margin-top:8px">블루투스 페이지 넘김 리모컨·키보드(방향키, PageUp/Down, 스페이스)와 볼륨 키(기기가 전달하는 경우)로도 넘어갑니다.</span></div>
+  <div class="field" id="tapField"><label class="toggle"><span>스크롤 모드에서 눌러 넘기기<span class="desc">화면을 누르면 한 화면씩 넘어갑니다</span></span><input type="checkbox" id="tapToggle"></label></div>
+  <div class="field" id="spreadField"><label class="toggle"><span>큰 화면에서 2쪽 보기<span class="desc">가로가 넓은 화면에서 두 쪽을 나란히 표시</span></span><input type="checkbox" id="spreadToggle"></label></div>
   <div class="field"><span class="lbl">서식 정리 (TXT)</span>
-    <label class="toggle">문단 정리 (빈 줄·앞 공백 정리, 문단 간격 일정하게) <input type="checkbox" id="tidyToggle"></label>
-    <label class="toggle" style="margin-top:10px">대화문 구분 (대화는 위아래 띄우고, 서술은 들여쓰기) <input type="checkbox" id="dlgToggle"></label></div>
-  <div class="field"><label class="toggle">휴식 알림 (20분 읽으면 20초 휴식) <input type="checkbox" id="restToggle"></label></div>
+    <label class="toggle"><span>문단 정리<span class="desc">빈 줄·앞 공백 정리, 문단 간격 일정하게</span></span><input type="checkbox" id="tidyToggle"></label>
+    <label class="toggle" style="margin-top:12px"><span>대화문 구분<span class="desc">대화는 위아래 띄우고, 서술은 들여쓰기</span></span><input type="checkbox" id="dlgToggle"></label></div>
+  <div class="field"><label class="toggle"><span>휴식 알림<span class="desc">매시 00·20·40분에 읽고 있으면 20초 휴식 화면</span></span><input type="checkbox" id="restToggle"></label></div>
   <p class="ver" data-ver></p>
 </div>
 
@@ -2744,11 +2768,12 @@ $('#wipeBtn').onclick = () => {
   afterForget('동기화 기록을 모두 삭제했습니다.');
 };
 
-/* ---------- 휴식 알림: 읽기 화면을 실제로 본 시간이 20분 쌓이면 20초 휴식 화면 ---------- */
-const REST_EVERY = 20 * 60 * 1000, REST_SEC = 20;
-let restAcc = 0, restLast = Date.now(), restTimer = 0;
-function restReset() { restAcc = 0; restLast = Date.now(); }
-function restHide() { clearInterval(restTimer); $('#rest').hidden = true; restReset(); }
+/* ---------- 휴식 알림: 기기 시계로 매시 00·20·40분, 그때 읽기 화면을 보고 있으면 20초 휴식 화면 ---------- */
+const REST_SEC = 20, REST_LATE = 60 * 1000; // 정각 후 1분 안에만 띄움(나중에 앱을 열었을 때 뒤늦게 뜨지 않게)
+const restSlot = d => d.getHours() * 3 + Math.floor(d.getMinutes() / 20);
+let restLastSlot = restSlot(new Date()), restTimer = 0;
+function restReset() { restLastSlot = restSlot(new Date()); }
+function restHide() { clearInterval(restTimer); $('#rest').hidden = true; }
 function restShow() {
   let n = REST_SEC; $('#restSec').textContent = n + '초'; $('#rest').hidden = false;
   hideSelBar(); clearInterval(restTimer);
@@ -2756,11 +2781,12 @@ function restShow() {
 }
 $('#rest').onclick = restHide;
 setInterval(() => {
-  const now = Date.now(), dt = Math.min(now - restLast, 10000); restLast = now;
+  const d = new Date(), slot = restSlot(d);
+  if (slot === restLastSlot) return;
+  restLastSlot = slot;
+  const late = ((d.getMinutes() % 20) * 60 + d.getSeconds()) * 1000;
   const reading = S.set.rest && S.book && !$('#reader').hidden && document.visibilityState === 'visible' && $('#rest').hidden;
-  if (!reading) return;
-  restAcc += dt;
-  if (restAcc >= REST_EVERY) restShow();
+  if (reading && late < REST_LATE) restShow();
 }, 5000);
 
 /* ---------- 토스트 ---------- */
