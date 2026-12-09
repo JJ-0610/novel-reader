@@ -3,30 +3,35 @@
 # 휴대폰이 모서리를 알아서 둥글게 자르므로 PNG는 네모 꽉 찬 바탕으로 만듦
 Add-Type -AssemblyName System.Drawing
 $app = Join-Path $PSScriptRoot '..\app'
-$bg = [System.Drawing.ColorTranslator]::FromHtml('#9CC79A')
+$green = [System.Drawing.ColorTranslator]::FromHtml('#004A00')
+$white = [System.Drawing.ColorTranslator]::FromHtml('#F8F8F3')
 
 function New-Icon([int]$size, [string]$file) {
   $bmp = New-Object System.Drawing.Bitmap $size, $size
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'
-  $g.Clear($bg)
+  $g.Clear($green)
   $k = $size / 512.0
   $P = { param($x, $y) New-Object System.Drawing.PointF ([float]($x * $k)), ([float]($y * $k)) }
-  # S: 둥근 끝 굵은 곡선
+  $wb = New-Object System.Drawing.SolidBrush $white
+  $gb = New-Object System.Drawing.SolidBrush $green
+  # 흰 세로선
+  $g.FillRectangle($wb, [float](293.5 * $k), [float]0, [float]([Math]::Max(1, 4.5 * $k)), [float]$size)
+  # 책갈피 리본
+  $g.FillPolygon($wb, [System.Drawing.PointF[]]@((& $P 324.6 0), (& $P 425.6 0), (& $P 425.6 362.5), (& $P 375 409.5), (& $P 324.6 362.5)))
+  # S: 둥근 끝 곡선
   $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $path.AddBezier((& $P 318 168), (& $P 304 144), (& $P 278 130), (& $P 248 130))
-  $path.AddBezier((& $P 248 130), (& $P 208 130), (& $P 178 154), (& $P 178 186))
-  $path.AddBezier((& $P 178 186), (& $P 178 220), (& $P 208 234), (& $P 248 244))
-  $path.AddBezier((& $P 248 244), (& $P 288 254), (& $P 322 270), (& $P 322 306))
-  $path.AddBezier((& $P 322 306), (& $P 322 340), (& $P 290 366), (& $P 246 366))
-  $path.AddBezier((& $P 246 366), (& $P 212 366), (& $P 184 350), (& $P 170 324))
-  $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([float](46 * $k))
+  $path.AddBezier((& $P 388.5 295), (& $P 383.7 291.8), (& $P 380.3 289.1), (& $P 375 289.1))
+  $path.AddBezier((& $P 375 289.1), (& $P 367 289.1), (& $P 360.1 293.6), (& $P 360.1 302.1))
+  $path.AddBezier((& $P 360.1 302.1), (& $P 360.1 310.6), (& $P 367 312.7), (& $P 375 315.4))
+  $path.AddBezier((& $P 375 315.4), (& $P 383 318), (& $P 390.9 320.7), (& $P 390.9 329.4))
+  $path.AddBezier((& $P 390.9 329.4), (& $P 390.9 336.6), (& $P 384.3 340.8), (& $P 375.5 340.8))
+  $path.AddBezier((& $P 375.5 340.8), (& $P 367.8 340.8), (& $P 362.5 337.9), (& $P 359.1 333.4))
+  $pen = New-Object System.Drawing.Pen $green, ([float](12.5 * $k))
   $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
   $g.DrawPath($pen, $path)
-  # 작은 v
-  $pen2 = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([float](16 * $k))
-  $pen2.StartCap = 'Round'; $pen2.EndCap = 'Round'; $pen2.LineJoin = 'Round'
-  $g.DrawLines($pen2, [System.Drawing.PointF[]]@((& $P 352 340), (& $P 374 384), (& $P 396 340)))
+  # v
+  $g.FillPolygon($gb, [System.Drawing.PointF[]]@((& $P 337.3 343), (& $P 352.8 343), (& $P 375 366), (& $P 397.2 343), (& $P 412.9 343), (& $P 375 382)))
   $g.Dispose()
   $bmp.Save((Join-Path $app $file), [System.Drawing.Imaging.ImageFormat]::Png)
   $bmp.Dispose()
