@@ -1,13 +1,14 @@
 # Simple Viewer 인수인계 문서
 
-작성일: 2026-11-26 · 갱신: 2026-12-08 · 앱 버전: `app/version.js` 13.1.0 (서비스워커 캐시 `viewer-13.1.0`)
+작성일: 2026-11-26 · 갱신: 2026-12-09 · 앱 버전: `app/version.js` 13.2.0 (서비스워커 캐시 `viewer-13.2.0`)
 
-## 0-1. v13.1 변경 (2026-12-08)
+## 0-1. v13.1·13.2 변경 (2026-12-08~09)
 
 | 영역 | 내용 |
 |---|---|
 | 이어 읽기 위치 | progress.json `files[*]`에 `d`(기록한 기기 id = `S.local.dev`), `bi`/`ba`(화면 맨 아래 보이는 문단에서 빈 문단 빼고 2문단 위 번호·앵커) 추가. 다른 기기 + 같은 쪽 배치(`pm`)·흐름 보기일 때만 `bi`로 시작, 같은 기기는 기존 `i` |
-| 휴식 알림 | `S.set.rest`(기본 false). 화면이 보이고 읽기 중일 때만 시간 누적(5초 간격), 20분마다 `#rest` 오버레이(‘휴식’ 100pt + 20초 카운트다운, 누르면 닫힘) |
+| 휴식 알림 | `S.set.rest`(기본 false). v13.2부터 기기 시계 기준 매시 00·20·40분(`restSlot`=시×3+분/20). 5초마다 구간 변화 확인, 그때 읽기 화면이 보이고 정각 후 1분 이내면 `#rest` 오버레이(‘휴식’ 100pt + 20초 카운트다운, 누르면 닫힘) |
+| 시트 통일(v13.2) | `.sheet` 변수 `--t-title:12pt`(제목: `.field > .lbl`, `.pair .lbl`, `.toggle`, `h2`), `--t-desc:10pt`(설명 `.desc`, 선택지), 선택지 `--opt-h:48px`. `.chips`/`.tabs`는 같은 너비 격자(글꼴만 4칸 고정). 토글은 `<span>제목<span class="desc">설명</span></span>` 구조 |
 | 전자잉크 | 테마에서 제외, `S.set.eink`(적용 범위 따름). 기존 `S.local.eink`는 처음 한 번 `S.set`으로 옮김 |
 | 설정 | 적용 범위 맨 위, 테마 4종, 글자 굵기 숫자(400~900, 글꼴에 없는 굵기는 `-webkit-text-stroke`로 보강, `FONT_W`), 글자 간격 `S.set.lsp`(px, −1~5, 0.5 단위, 기존 `ls`는 안 씀), ‘서식 정리’ 문구 |
 | 삭제 | 화면 스타일(skin), 본문 폭(width), 탭 이름·아이콘. `S.local`에서 해당 키 삭제 |
@@ -16,7 +17,7 @@
 
 | 영역 | 내용 |
 |---|---|
-| 이름·아이콘 | Simple Viewer, 파스텔 녹색(#9CC79A) + 둥근 흰 S + 작은 v. 원본 `app/icon.svg`, PNG는 `tools/make-icons.ps1`로 생성 |
+| 이름·아이콘 | Simple Viewer. v13.2 아이콘: 진한 녹색(#004A00) 바탕 + 흰 세로선 + 흰 책갈피 리본 안 녹색 S·v(사용자 제공 이미지를 벡터로 다시 그림, 워터마크 제외). 원본 `app/icon.svg`, PNG는 `tools/make-icons.ps1`로 생성 |
 | 형식 추가 | DOCX(제목 스타일·표·그림), ODT, FB2(코드표 자동), RTF(\ansicpg, \u), MD, HTML(meta charset), CBZ/ZIP, 이미지 |
 | 만화 | `S.set.comic`: single / spread(표지 단독 후 2쪽) / spreadR(오른쪽부터, 좌우 화살표 반대) / webtoon(세로 스크롤, IntersectionObserver로 화면 근처만 그림 로드·해제) |
 | TXT 정리 | `S.set.tidy`(빈 줄 숨김·pre-line), `S.set.dlg`(대화문 위아래 간격, 서술 들여쓰기). **CSS만 변경** → 문단 번호·하이라이트 위치 불변 |
