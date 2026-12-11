@@ -1,7 +1,15 @@
 # Simple Viewer 인수인계 문서
 
-작성일: 2026-11-26 · 갱신: 2026-12-09 · 앱 버전: `app/version.js` 13.2.1 (서비스워커 캐시 `viewer-13.2.1`)
+작성일: 2026-11-26 · 갱신: 2026-12-11 · 앱 버전: `app/version.js` 13.3.0 (서비스워커 캐시 `viewer-13.3.0`)
 
+## 0-0. v13.3 변경 (2026-12-11)
+
+| 영역 | 내용 |
+|---|---|
+| 내보내기 | `openExport(ids)`·`expBuild('md'|'csv'|'kindle')`. CSV는 Readwise 가져오기 열(Highlight,Title,Author,URL,Note,Location,Date, BOM 포함), Kindle은 영문 My Clippings 형식(Location = 진행률×10, 쪽 보기는 page). 이 책: 목차·북마크 창 `#expBookBtn`, 전체: 계정 시트 `#expAllBtn`. 아이폰·아이패드는 `navigator.share`(파일), 그 외 a[download]. 가져오기 기능은 없음 |
+| 웹앱 설치 | head 스크립트에서 `beforeinstallprompt`를 `window.__bip`에 보관 → 계정 시트 `#installBtn`이 `prompt()`. iOS(`IOS` 판별, 아이패드 데스크톱 모드 포함)는 `#infoSheet` 안내, 그 외 안내. 설치된 앱(standalone)·`appinstalled` 후 '설치 완료됨' |
+| 서재 바탕 | `#setup,#library{background:var(--paper)}` — 브라우저 모드에서 body 바탕(흰색/시스템 다크)과 테마 글자색이 어긋나던 문제 |
+| 휴식 닫기 | window capture 단계 pointerdown·mousedown·touchstart·keydown·wheel로 닫고, 이어지는 click·keyup 등은 400ms 동안 한 번 삼킴 |
 ## 0-1. v13.1·13.2 변경 (2026-12-08~09)
 
 | 영역 | 내용 |

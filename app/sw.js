@@ -1,6 +1,6 @@
 // 버전은 tools/bump-version.ps1이 app/version.js·index.html과 함께 올림.
 // 이 줄이 바뀌어야 브라우저가 새 서비스워커(=새 버전)를 알아챔
-const APP_VERSION = '13.2.1';
+const APP_VERSION = '13.3.0';
 const V = 'viewer-' + APP_VERSION;
 const SHARE = 'viewer-share';
 const FONTS = 'viewer-fonts';   // 글꼴은 버전이 바뀌어도 유지

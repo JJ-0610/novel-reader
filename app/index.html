@@ -21,9 +21,12 @@
     } catch (e) { return '#FFFFFF'; }
   };
   if (sa) { var bg = window.__early(); document.documentElement.style.backgroundColor = bg; window.__earlyBg = bg; }
+  // 웹앱 설치(크롬·엣지): 설정 화면에 들어가기 전에 오는 설치 이벤트를 미리 받아 둠
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; if (window.__onBip) window.__onBip(); });
+  window.addEventListener('appinstalled', function () { window.__bip = null; window.__installed = true; if (window.__onBip) window.__onBip(); });
 })();
 </script>
-<script>self.APP_VERSION = '13.2.1';   /* tools/bump-version.ps1이 version.js·sw.js와 함께 올림 */</script>
+<script>self.APP_VERSION = '13.3.0';   /* tools/bump-version.ps1이 version.js·sw.js와 함께 올림 */</script>
 <title>Simple Viewer</title>
 <meta name="theme-color" content="#FAFAF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -69,6 +72,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column}
+#setup,#library{background:var(--paper);color:var(--ink)}   /* 브라우저로 열어도 서재 바탕·글자가 같은 테마를 따르게 */
 
 /* 공통 버튼 */
 .btn{border:0;border-radius:10px;padding:13px 18px;background:var(--accent);color:var(--accent-ink);font-weight:600}
@@ -458,6 +462,7 @@ button{cursor:pointer}
     <button data-tab="toc" role="tab">목차</button><button data-tab="bm" role="tab">북마크</button><button data-tab="hl" role="tab">하이라이트·메모</button>
   </div>
   <div id="panelBody"></div>
+  <div class="actions" id="expBookWrap" hidden><button class="btn ghost" id="expBookBtn">이 책 북마크·메모 내보내기</button></div>
 </div>
 
 <!-- 검색 -->
@@ -511,14 +516,40 @@ button{cursor:pointer}
   <div class="actions"><button class="btn ghost" id="recPos">읽은 위치만 삭제</button><button class="btn ghost" id="recAll">읽은 위치 + 북마크·하이라이트·메모 삭제</button></div>
 </div>
 
+<!-- 안내(웹앱 설치 방법 등) -->
+<div class="scrim" id="infoScrim" hidden></div>
+<div class="sheet" id="infoSheet" role="dialog" aria-label="안내" hidden>
+  <div class="grab"></div>
+  <h2 id="infoTitle"></h2>
+  <div class="info" id="infoBody"></div>
+  <div class="actions"><button class="btn" id="infoOk">확인</button></div>
+</div>
+
+<!-- 북마크·메모 내보내기 -->
+<div class="scrim" id="expScrim" hidden></div>
+<div class="sheet" id="expSheet" role="dialog" aria-label="북마크·메모 내보내기" hidden>
+  <div class="grab"></div>
+  <h2>북마크·메모 내보내기</h2>
+  <p class="info" id="expInfo"></p>
+  <div class="actions">
+    <button class="btn ghost" data-exp="md">Markdown (.md)<span class="desc">그대로 읽기, Notion·Obsidian에 붙여넣기</span></button>
+    <button class="btn ghost" data-exp="csv">CSV (Readwise 형식)<span class="desc">Readwise 가져오기, 엑셀에서 열기</span></button>
+    <button class="btn ghost" data-exp="kindle">Kindle 메모 형식 (My Clippings.txt)<span class="desc">킨들 메모를 읽는 정리 도구</span></button>
+  </div>
+</div>
+
 <!-- 계정 -->
 <div class="scrim" id="accScrim" hidden></div>
 <div class="sheet" id="accSheet" role="dialog" aria-label="동기화와 연결 해제" hidden>
   <div class="grab"></div>
-  <h2>동기화와 연결 해제</h2>
+  <h2>웹앱 설치</h2>
+  <p class="info" id="installInfo">홈 화면·바탕화면에 앱으로 설치하면 주소창 없이 바로 열립니다.</p>
+  <div class="actions"><button class="btn" id="installBtn">웹앱 설치</button></div>
+  <h2 style="margin-top:24px">동기화와 연결 해제</h2>
   <p class="info" id="accInfo"></p>
   <div class="actions">
     <button class="btn" id="syncNowBtn">읽기 기록 지금 동기화</button>
+    <button class="btn ghost" id="expAllBtn">북마크·메모 전체 내보내기</button>
     <button class="btn ghost" id="wipeBtn">동기화 기록 전체 삭제</button>
     <button class="btn ghost" id="logoutBtn">이 기기에서 연결 해제</button>
     <button class="btn ghost" id="updateBtn">새 버전 확인</button>
@@ -2346,6 +2377,7 @@ let panelTab = 'toc';
 function renderPanel() {
   for (const b of document.querySelectorAll('#panelSheet .tabs button')) b.setAttribute('aria-selected', b.dataset.tab === panelTab);
   const body = $('#panelBody'), B = S.book; if (!B) return;
+  $('#expBookWrap').hidden = panelTab === 'toc';
   const cur = getPos() ? getPos().i : 0;
   if (panelTab === 'toc') {
     const toc = B.toc || [];
@@ -2664,7 +2696,7 @@ window.addEventListener('resize', relayout);
 try { new ResizeObserver(relayout).observe(page); } catch {}
 
 /* ---------- 시트 ---------- */
-const SHEETS = ['style', 'acc', 'panel', 'find', 'note', 'up', 'item', 'rec'];
+const SHEETS = ['style', 'acc', 'panel', 'find', 'note', 'up', 'item', 'rec', 'info', 'exp'];
 function openSheet(n) { closeSheets(); hideSelBar(); $('#' + n + 'Scrim').hidden = false; $('#' + n + 'Sheet').hidden = false; }
 function closeSheets() { for (const n of SHEETS) { const sh = $('#' + n + 'Sheet'); $('#' + n + 'Scrim').hidden = true; sh.hidden = true; sh.style.transform = ''; } }
 /* 설정창 등: 위쪽(손잡이)이나 맨 위까지 올린 상태에서 아래로 끌어내리면 닫힘 */
@@ -2786,7 +2818,16 @@ function restShow() {
   hideSelBar(); clearInterval(restTimer);
   restTimer = setInterval(() => { n--; if (n <= 0) restHide(); else $('#restSec').textContent = n + '초'; }, 1000);
 }
-$('#rest').onclick = restHide;
+/* 휴식 화면: 아무 곳 탭·클릭, 키보드 아무 키, 마우스 휠로 닫기. 그 입력이 쪽 넘김 등으로 이어지지 않게 막음 */
+for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel'])
+  window.addEventListener(ev, e => {
+    if ($('#rest').hidden) return;
+    e.preventDefault(); e.stopImmediatePropagation(); restHide();
+    // 닫은 직후 이어지는 click·keyup도 한 번 흘려보냄
+    const swallow = x => { x.preventDefault(); x.stopImmediatePropagation(); };
+    for (const t of ['click', 'keyup', 'pointerup', 'touchend']) window.addEventListener(t, swallow, { capture: true, once: true });
+    setTimeout(() => { for (const t of ['click', 'keyup', 'pointerup', 'touchend']) window.removeEventListener(t, swallow, { capture: true }); }, 400);
+  }, { capture: true, passive: false });
 setInterval(() => {
   const d = new Date(), slot = restSlot(d);
   if (slot === restLastSlot) return;
@@ -2847,6 +2888,107 @@ async function applyUpdate() {
   location.reload();
 }
 $('#updateBtn').onclick = () => checkUpdate(true);
+
+/* ---------- 웹앱 설치 ---------- */
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function showInfo(title, html) { $('#infoTitle').textContent = title; $('#infoBody').innerHTML = html; openSheet('info'); }
+$('#infoOk').onclick = closeSheets;
+function renderInstall() {
+  const done = isStandalone() || window.__installed, b = $('#installBtn');
+  b.disabled = !!done; b.textContent = done ? '설치 완료됨' : '웹앱 설치';
+  $('#installInfo').textContent = done ? '앱으로 실행 중입니다.' : '홈 화면·바탕화면에 앱으로 설치하면 주소창 없이 바로 열립니다.';
+}
+window.__onBip = renderInstall;
+$('#installBtn').onclick = async () => {
+  if (window.__bip) {   // 안드로이드·윈도우(크롬·엣지): 브라우저 설치 창
+    const p = window.__bip; window.__bip = null;
+    try { await p.prompt(); const r = await p.userChoice; if (r && r.outcome === 'accepted') window.__installed = true; } catch {}
+    renderInstall(); return;
+  }
+  if (IOS) {
+    showInfo('홈 화면에 추가하기', '<ol style="padding-left:20px;margin:0">' +
+      '<li>사파리에서 이 페이지를 연 상태로, 화면 하단(아이패드는 상단)의 <b>[공유]</b> 버튼(네모 위 화살표)을 누릅니다.</li>' +
+      '<li>목록에서 <b>[홈 화면에 추가]</b>를 누른 뒤 오른쪽 위 <b>[추가]</b>를 누릅니다.</li>' +
+      '<li>홈 화면의 Simple Viewer 아이콘으로 여세요.</li></ol>' +
+      '<p style="margin:10px 0 0">사파리가 아닌 앱(카카오톡·크롬 등) 안에서 열었다면 먼저 사파리로 여세요.</p>');
+    return;
+  }
+  showInfo('웹앱 설치 방법', '<p style="margin:0">이 브라우저에서는 자동 설치를 지원하지 않습니다. 기본 브라우저(Chrome, Edge, Safari)로 접속하거나, 브라우저 메뉴의 <b>[앱 설치]</b> 또는 <b>[Dock에 추가]</b>(맥 사파리: 파일 메뉴)를 이용해 주세요.</p>' +
+    '<p style="margin:10px 0 0">Chrome에서 버튼이 바로 동작하지 않으면 주소창 오른쪽의 설치 아이콘을 누르거나, 잠시 사용한 뒤 다시 시도해 주세요.</p>');
+};
+renderInstall();
+
+/* ---------- 북마크·메모 내보내기 (Markdown / Readwise CSV / Kindle My Clippings) ---------- */
+let expIds = [];
+const bookTitle = id => ((S.prog.files[id] && S.prog.files[id].name) || id.split('/').pop()).replace(/\.[^.]+$/, '');
+const expWhere = it => it.pm === 'page' && it.pg != null ? (it.pg + 1) + '쪽' : (it.pct != null ? it.pct.toFixed(1) + '%' : '');
+const expItems = id => notesOf(id).filter(it => it.type === 'bm' || it.type === 'hl' || it.memo)
+  .sort((a, b) => expKey(a) - expKey(b));
+const expKey = it => it.pct != null ? it.pct : it.pg != null ? it.pg : (it.s ? it.s.i : it.i || 0);
+function openExport(ids) {
+  expIds = ids.filter(id => expItems(id).length);
+  const n = expIds.reduce((s, id) => s + expItems(id).length, 0);
+  $('#expInfo').textContent = n ? `${expIds.length === 1 ? '「' + bookTitle(expIds[0]) + '」' : expIds.length + '권'}의 북마크·하이라이트·메모 ${n}개를 파일로 저장합니다. 다른 리더 앱에 북마크를 직접 넣을 수는 없고, 정리·메모 앱으로 옮길 때 씁니다.` : '내보낼 북마크·하이라이트·메모가 없습니다.';
+  for (const b of document.querySelectorAll('[data-exp]')) b.disabled = !n;
+  openSheet('exp');
+}
+const pad2 = n => String(n).padStart(2, '0');
+const ymdhm = t => { const d = new Date(t || Date.now()); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+function expBuild(kind) {
+  if (kind === 'md') {
+    let out = '# 북마크·메모 (Simple Viewer)\n\n내보낸 날짜: ' + ymdhm() + '\n';
+    for (const id of expIds) {
+      out += '\n## ' + bookTitle(id) + '\n\n';
+      for (const it of expItems(id)) {
+        const w = expWhere(it), q = (it.text || '').replace(/\s+/g, ' ').trim();
+        out += it.type === 'bm' ? `- 🔖 북마크 (${w})${q ? ': ' + q : ''}\n` : `- > ${q}${w ? ' (' + w + ')' : ''}\n`;
+        if (it.memo) out += `  - 메모: ${it.memo.replace(/\n/g, ' ')}\n`;
+      }
+    }
+    return { text: out, ext: 'md', type: 'text/markdown' };
+  }
+  if (kind === 'csv') {   // Readwise CSV 가져오기 형식: Highlight,Title,Author,URL,Note,Location,Date
+    const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['Highlight', 'Title', 'Author', 'URL', 'Note', 'Location', 'Date']];
+    for (const id of expIds) for (const it of expItems(id)) {
+      const loc = it.pm === 'page' && it.pg != null ? it.pg + 1 : (it.pct != null ? Math.round(it.pct * 10) : '');
+      rows.push([(it.text || '').trim() || (it.type === 'bm' ? '(북마크)' : ''), bookTitle(id), '', '', [it.type === 'bm' ? '북마크' : '', it.memo || ''].filter(Boolean).join(' / '), loc, ymdhm(it.t) + ':00']);
+    }
+    return { text: '﻿' + rows.map(r => r.map(c).join(',')).join('\r\n') + '\r\n', ext: 'csv', type: 'text/csv' };
+  }
+  // Kindle My Clippings.txt(영문 킨들 형식: 정리 도구 대부분이 이 형식만 읽음)
+  // 항목마다 "제목 (저자)" / "- Your Highlight on Location N | Added on 날짜" / 빈 줄 / 내용 / ==========
+  const SEP = '==========';
+  const when = t => new Date(t || Date.now()).toLocaleString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).replace(' at ', ' ');
+  let out = '';
+  for (const id of expIds) for (const it of expItems(id)) {
+    const w = it.pm === 'page' && it.pg != null ? `page ${it.pg + 1}` : `Location ${it.pct != null ? Math.max(1, Math.round(it.pct * 10)) : 1}`;
+    const head = bookTitle(id) + ' (Simple Viewer)\r\n- Your ';
+    if (it.type === 'bm') out += `${head}Bookmark on ${w} | Added on ${when(it.t)}\r\n\r\n\r\n${SEP}\r\n`;
+    else out += `${head}Highlight on ${w} | Added on ${when(it.t)}\r\n\r\n${(it.text || '').replace(/\s+/g, ' ').trim()}\r\n${SEP}\r\n`;
+    if (it.memo) out += `${head}Note on ${w} | Added on ${when(it.t)}\r\n\r\n${it.memo.replace(/\s+/g, ' ').trim()}\r\n${SEP}\r\n`;
+  }
+  return { text: '﻿' + out, ext: 'txt', type: 'text/plain', name: 'My Clippings.txt' };
+}
+async function saveFile(name, text, type) {
+  const blob = new Blob([text], { type: type + ';charset=utf-8' });
+  // 아이폰·아이패드: 공유 창(파일에 저장·메모 앱 등)으로, 그 외: 바로 내려받기
+  if (IOS && navigator.canShare) {
+    const f = new File([blob], name, { type });
+    if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$('#expSheet').addEventListener('click', async e => {
+  const b = e.target.closest('[data-exp]'); if (!b || b.disabled) return;
+  const r = expBuild(b.dataset.exp);
+  const base = expIds.length === 1 ? bookTitle(expIds[0]).replace(/[\\/:*?"<>|]/g, '_') + ' 북마크' : 'Simple Viewer 북마크 ' + ymdhm().slice(0, 10);
+  await saveFile(r.name || base + '.' + r.ext, r.text, r.type);
+  closeSheets(); toast('내보냈습니다.');
+});
+$('#expBookBtn').onclick = () => { if (S.book) openExport([S.book.id]); };
+$('#expAllBtn').onclick = () => openExport(Object.keys(S.prog.notes || {}));
 /* 자동 업데이트(알림 없음): 새 버전은 서비스워커가 뒤에서 받아 두고, 다음에 앱을 열 때 적용.
    홈 화면 앱은 껐다 켜지 않고 이어지는 경우가 많아, 새 버전을 받은 뒤 앱으로 돌아오면 읽던 위치를 저장하고 조용히 다시 엶 */
 let updateReady = false;
