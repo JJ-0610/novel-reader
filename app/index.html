@@ -26,7 +26,7 @@
   window.addEventListener('appinstalled', function () { window.__bip = null; window.__installed = true; if (window.__onBip) window.__onBip(); });
 })();
 </script>
-<script>self.APP_VERSION = '13.3.0';   /* tools/bump-version.ps1이 version.js·sw.js와 함께 올림 */</script>
+<script>self.APP_VERSION = '13.4.0';   /* tools/bump-version.ps1이 version.js·sw.js와 함께 올림 */</script>
 <title>Simple Viewer</title>
 <meta name="theme-color" content="#FAFAF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -316,6 +316,19 @@ button{cursor:pointer}
 .step button{height:var(--opt-h);border-radius:12px}
 .step output,.pair .step output{font-size:var(--t-title);font-family:var(--ui)}
 .li .go{font-size:var(--t-title)}
+/* 서재: 여러 개 선택해 이동 */
+#pickBar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;gap:8px;align-items:center;background:var(--card);border-top:1px solid var(--line);
+  padding:10px calc(var(--sar) + 16px) calc(var(--sab) + 10px) calc(var(--sal) + 16px)}
+#pickInfo{flex:1;font-size:var(--t-desc,10pt);color:var(--mute)}
+#pickBar .mini{min-height:40px;padding:0 16px}
+#library.picking .body{padding-bottom:calc(var(--sab) + 84px)}
+#library.picking #folderList .more{visibility:hidden}
+#library.picking #folderList .row::before{content:'';width:22px;height:22px;flex:none;border:2px solid var(--line);border-radius:6px;box-sizing:border-box;
+  display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--accent-ink)}
+#library.picking #folderList .item.picked .row::before{content:'✓';background:var(--accent);border-color:var(--accent)}
+#moveList .row:disabled{opacity:.4}
+/* 목차·북마크 창: 탭 버튼 줄은 창 맨 위에 고정(목록이 스크롤돼도 사라지지 않게) */
+#panelSheet .tabs{position:sticky;top:-8px;z-index:2;background:var(--card);margin:-8px 0 8px;padding:8px 0}
 #text{letter-spacing:var(--rls,0);-webkit-text-stroke:var(--rstroke,0) currentColor}
 /* TXT 웹소설 정리: 화면 표시만 바꿈(문단 번호·하이라이트 위치는 원본 그대로) */
 #text.tidy p{white-space:pre-line;padding-bottom:.7em}
@@ -361,13 +374,26 @@ button{cursor:pointer}
     <div class="sec-title">폴더</div>
     <div class="libbar">
       <nav class="crumbs" id="crumbs" aria-label="폴더 경로"></nav>
+      <button class="mini" id="selBtn">선택</button>
       <button class="mini" id="mkdirBtn">새 폴더</button>
       <button class="mini primary" id="uploadBtn">파일 올리기</button>
     </div>
     <div id="folderList"></div>
     <p class="sync" id="libSync"></p>
   </div></div>
+  <div id="pickBar" hidden><span id="pickInfo"></span><button class="mini" id="pickCancel">취소</button><button class="mini primary" id="pickMove">이동</button></div>
 </section>
+
+<!-- 이동할 폴더 고르기 -->
+<div class="scrim" id="moveScrim" hidden></div>
+<div class="sheet" id="moveSheet" role="dialog" aria-label="이동할 폴더 고르기" hidden>
+  <div class="grab"></div>
+  <h2>이동할 폴더 고르기</h2>
+  <p class="info" id="moveInfo"></p>
+  <nav class="crumbs" id="moveCrumbs" aria-label="폴더 경로"></nav>
+  <div id="moveList"></div>
+  <div class="actions"><button class="btn" id="moveGo">이 폴더로 이동</button><button class="btn ghost" id="moveMk">여기에 새 폴더</button></div>
+</div>
 
 <!-- 리더 -->
 <section id="reader" class="screen hide-chrome" hidden>
@@ -451,6 +477,8 @@ button{cursor:pointer}
     <label class="toggle"><span>문단 정리<span class="desc">빈 줄·앞 공백 정리, 문단 간격 일정하게</span></span><input type="checkbox" id="tidyToggle"></label>
     <label class="toggle" style="margin-top:12px"><span>대화문 구분<span class="desc">대화는 위아래 띄우고, 서술은 들여쓰기</span></span><input type="checkbox" id="dlgToggle"></label></div>
   <div class="field"><label class="toggle"><span>휴식 알림<span class="desc">매시 00·20·40분에 읽고 있으면 20초 휴식 화면</span></span><input type="checkbox" id="restToggle"></label></div>
+  <div class="field"><label class="toggle"><span>자동으로 서재로 이동<span class="desc">정한 시간 동안 화면을 건드리지 않으면 읽은 위치를 동기화하고 서재로 이동</span></span><input type="checkbox" id="idleToggle"></label>
+    <div class="tm" id="idleRow"><label>시간 <input type="number" id="idleMin" min="1" max="120" step="1" inputmode="numeric" style="width:80px"> 분 (1~120)</label></div></div>
   <p class="ver" data-ver></p>
 </div>
 
@@ -504,7 +532,7 @@ button{cursor:pointer}
   <div class="grab"></div>
   <h2 id="itemName"></h2>
   <p class="info" id="itemInfo"></p>
-  <div class="actions"><button class="btn ghost" id="itemRename">이름 바꾸기</button><button class="btn ghost" id="itemDelete">삭제</button></div>
+  <div class="actions"><button class="btn ghost" id="itemRename">이름 바꾸기</button><button class="btn ghost" id="itemMove">다른 폴더로 이동</button><button class="btn ghost" id="itemDelete">삭제</button></div>
 </div>
 
 <!-- 기록 삭제 -->
@@ -603,7 +631,7 @@ const THEMES = [
 const NIGHT = { bg: '#16191E', fg: '#B8BCB4' };
 const DEF = { font: 'NotoSerifKR', size: 19, lh: 1.8, margin: 22, bg: '#FFFFFF', fg: '#1F1F1F', tap: true, mode: 'page',
   axis: 'x', spread: false, dark: 'off', darkFrom: '19:00', darkTo: '07:00', weight: 400, vmargin: 0,
-  lsp: 0, tidy: false, dlg: false, comic: 'single', eink: false, rest: false, t: 0 };
+  lsp: 0, tidy: false, dlg: false, comic: 'single', eink: false, rest: false, idleOn: false, idleMin: 3, t: 0 };
 const LIM = { size: [12, 36], lh: [1.3, 2.6], margin: [8, 48], vmargin: [0, 80], weight: [400, 900], lsp: [-1, 5] };
 
 const S = {
@@ -982,6 +1010,7 @@ async function loadFolder() {
           ${r && !r.del ? `<span class="pct">${(r.pct || 0).toFixed(1)}%</span>` : ''}</button>
           <button class="more" data-more="${esc(id)}" data-kind="file" data-name="${esc(f.name)}" aria-label="${esc(f.name)} 관리">⋯</button></div>`;
       }).join('');
+    if (picking) renderPicked();
   } catch (e) {
     if (seq !== listSeq) return;
     if (onAuthFail(e)) return;
@@ -998,6 +1027,11 @@ function openLibrary() {
 }
 $('#library').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (picking && b.closest('#folderList') && (b.dataset.open || b.dataset.folder)) {   // 선택 모드: 누르면 선택/해제
+    const p = b.dataset.open || b.dataset.folder;
+    if (picked.has(p)) picked.delete(p); else picked.set(p, { kind: b.dataset.open ? 'file' : 'folder', name: b.dataset.name });
+    renderPicked(); return;
+  }
   if (b.dataset.folder) { S.nav.push({ id: b.dataset.folder, name: b.dataset.name }); LS.set('nav', S.nav); loadFolder(); }
   else if (b.dataset.crumb != null) { S.nav = S.nav.slice(0, +b.dataset.crumb + 1); LS.set('nav', S.nav); loadFolder(); }
   else if (b.dataset.open) openBook(b.dataset.open, b.dataset.name, b.dataset.sha);
@@ -1090,6 +1124,94 @@ $('#mkdirBtn').onclick = async () => {
     const sha = (await gh('POST', RP('/git/blobs'), { body: { content: '', encoding: 'utf-8' } })).sha;
     await commitTree([{ path: path + '/.keep', sha }], '폴더 만들기: ' + n);
     toast('폴더를 만들었습니다.'); loadFolder();
+  } catch (e) { if (!onAuthFail(e)) toast(errMsg(e)); }
+};
+
+/* ---------- 파일·폴더 이동: "선택"으로 여러 개 고르거나 ⋯ 메뉴로 하나씩 → 폴더 고르기 → 커밋 한 번 ---------- */
+const picked = new Map();   // 경로 → { kind, name }
+let picking = false, moveItems = [], moveNav = [], moveListed = { folders: [], files: [] }, moveExtra = [];
+function setPicking(on) {
+  picking = on; picked.clear();
+  $('#library').classList.toggle('picking', on);
+  $('#selBtn').textContent = on ? '선택 끝' : '선택';
+  renderPicked();
+}
+function renderPicked() {
+  for (const it of document.querySelectorAll('#folderList .item')) {
+    const b = it.querySelector('.row'); it.classList.toggle('picked', !!b && picked.has(b.dataset.open || b.dataset.folder));
+  }
+  $('#pickBar').hidden = !picking;
+  $('#pickInfo').textContent = picked.size ? picked.size + '개 선택됨' : '옮길 파일·폴더를 누르세요';
+  $('#pickMove').disabled = !picked.size;
+}
+$('#selBtn').onclick = () => setPicking(!picking);
+$('#pickCancel').onclick = () => setPicking(false);
+$('#pickMove').onclick = () => openMove([...picked].map(([path, v]) => Object.assign({ path }, v)));
+$('#itemMove').onclick = () => { const { path, kind, name } = itemCtx; openMove([{ path, kind, name }]); };
+function openMove(items) {
+  if (!items.length) return;
+  moveItems = items; moveExtra = []; moveNav = S.nav.map(n => Object.assign({}, n));
+  $('#moveInfo').textContent = items.length === 1 ? `"${items[0].name}"을(를) 옮길 폴더를 고르세요.` : `${items.length}개를 옮길 폴더를 고르세요.`;
+  openSheet('move'); renderMove();
+}
+const parentOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+async function renderMove() {
+  const cur = moveNav[moveNav.length - 1].id, box = $('#moveList');
+  $('#moveCrumbs').innerHTML = moveNav.map((n, i) => (i ? '<span>/</span>' : '') + `<button data-mcrumb="${i}">${esc(n.name)}</button>`).join('');
+  box.innerHTML = '<p class="empty">불러오는 중…</p>';
+  let d;
+  try { d = await listDir(cur); }
+  catch (e) { if (e instanceof ApiErr && e.status === 404) d = { folders: [], files: [] }; else { box.innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; return; } }
+  if (cur !== moveNav[moveNav.length - 1].id) return;
+  moveListed = d;
+  const join = n => (cur ? cur + '/' : '') + n;
+  const blocked = p => moveItems.some(it => it.kind === 'folder' && (p === it.path || p.startsWith(it.path + '/')));   // 폴더를 자기 안으로는 못 옮김
+  const fs = d.folders.concat(moveExtra.filter(x => x.parent === cur && !d.folders.some(f => f.name === x.name)));
+  box.innerHTML = fs.length ? fs.map(f => { const p = join(f.name);
+    return `<div class="item"><button class="row" data-mfolder="${esc(p)}" data-name="${esc(f.name)}"${blocked(p) ? ' disabled' : ''}>${ICON_FOLDER}<span class="main"><span class="name">${esc(f.name)}</span></span></button></div>`; }).join('')
+    : '<p class="empty">하위 폴더가 없습니다. 이 폴더로 옮기거나 "여기에 새 폴더"를 누르세요.</p>';
+  $('#moveGo').disabled = blocked(cur);
+}
+$('#moveSheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.mfolder) { moveNav.push({ id: b.dataset.mfolder, name: b.dataset.name }); renderMove(); }
+  else if (b.dataset.mcrumb != null) { moveNav = moveNav.slice(0, +b.dataset.mcrumb + 1); renderMove(); }
+});
+$('#moveMk').onclick = () => {
+  let n = prompt('새 폴더 이름'); if (n == null) return;
+  n = n.trim();
+  if (!validName(n)) { toast('사용할 수 없는 이름입니다.'); return; }
+  const cur = moveNav[moveNav.length - 1].id;
+  if (moveListed.folders.some(f => f.name === n) || moveListed.files.some(f => f.name === n)) { toast('같은 이름이 이미 있습니다.'); return; }
+  moveExtra.push({ parent: cur, name: n });   // 실제 폴더는 옮길 때 함께 생김
+  moveNav.push({ id: (cur ? cur + '/' : '') + n, name: n }); renderMove();
+};
+$('#moveGo').onclick = async () => {
+  const dest = moveNav[moveNav.length - 1].id;
+  const names = new Set([...moveListed.folders, ...moveListed.files].map(x => x.name)), ok = [], skip = [];
+  for (const it of moveItems) {
+    if (parentOf(it.path) === dest) { skip.push(it.name + '(이미 이 폴더)'); continue; }
+    if (it.kind === 'folder' && (dest === it.path || dest.startsWith(it.path + '/'))) { skip.push(it.name + '(자기 안)'); continue; }
+    if (names.has(it.name)) { skip.push(it.name + '(같은 이름 있음)'); continue; }
+    names.add(it.name); ok.push(Object.assign({ to: (dest ? dest + '/' : '') + it.name }, it));
+  }
+  if (!ok.length) { toast('옮길 수 있는 항목이 없습니다. ' + skip.join(', ')); return; }
+  closeSheets(); toast(ok.length + '개 옮기는 중…');
+  try {
+    const { tree } = await headInfo();
+    const all = ((await gh('GET', RP('/git/trees/' + tree + '?recursive=1'))).tree || []).filter(x => x.type === 'blob');
+    const entries = [];
+    for (const it of ok) {
+      if (it.kind === 'file') {
+        const f = all.find(x => x.path === it.path); if (!f) throw new Error('"' + it.name + '" 파일을 찾지 못했습니다. 새로고침 후 다시 시도하세요.');
+        entries.push({ path: it.to, sha: f.sha }, { path: it.path, sha: null });
+      } else for (const f of all.filter(x => x.path.startsWith(it.path + '/'))) entries.push({ path: it.to + f.path.slice(it.path.length), sha: f.sha }, { path: f.path, sha: null });
+    }
+    if (entries.length) await commitTree(entries, '이동: ' + ok.map(x => x.name).join(', ') + ' → ' + (dest || '저장소'));
+    for (const it of ok) migrateLocal(it.path, it.to, it.kind === 'folder');   // 읽은 위치·북마크·메모도 새 경로로
+    setPicking(false);
+    toast(ok.length + '개를 옮겼습니다.' + (skip.length ? ' 건너뜀: ' + skip.join(', ') : ''));
+    loadFolder(); renderRecent();
   } catch (e) { if (!onAuthFail(e)) toast(errMsg(e)); }
 };
 
@@ -2384,7 +2506,9 @@ function renderPanel() {
     if (!toc.length) { body.innerHTML = '<p class="info">목차를 찾지 못했습니다. TXT는 "제1화", "1장", "Chapter 1", "프롤로그" 같은 줄을 목차로 인식합니다.</p>'; return; }
     let curK = -1; toc.forEach((x, k) => { if (x.i <= cur) curK = k; });
     body.innerHTML = toc.map((x, k) => `<div class="li"><button class="go${k === curK ? ' cur' : ''}" data-toc="${k}" style="padding-left:${2 + (x.level - 1) * 16}px">${esc(x.title)}<small>${isFlow() ? pctOf(x.i).toFixed(1) + '%' : (x.i + 1) + '쪽'}</small></button></div>`).join('');
-    const c = body.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'center' });
+    // 현재 목차를 창 가운데로: 창(시트) 안에서만 스크롤(화면 전체가 밀리지 않게)
+    const c = body.querySelector('.cur'), sh = $('#panelSheet');
+    sh.scrollTop = c ? Math.max(0, c.offsetTop - sh.clientHeight / 2) : 0;
     return;
   }
   const list = notesOf(B.id).filter(it => panelTab === 'bm' ? it.type === 'bm' : (it.type === 'hl' || it.memo)).sort((a, b) => noteIdx(a) - noteIdx(b));
@@ -2398,7 +2522,7 @@ function renderPanel() {
 $('#panelBtn').onclick = () => { if (!S.book || S.book.loading) return; renderPanel(); openSheet('panel'); };
 $('#panelSheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.tab) { panelTab = b.dataset.tab; renderPanel(); return; }
+  if (b.dataset.tab) { panelTab = b.dataset.tab; $('#panelSheet').scrollTop = 0; renderPanel(); return; }
   const items = S.prog.notes[S.book.id] || {};
   if (b.dataset.toc != null) { const x = S.book.toc[+b.dataset.toc]; closeSheets(); goTo(x.i, 0); S.book.moved = true; recordPos(); }
   else if (b.dataset.note) jumpNote(items[b.dataset.note]);
@@ -2415,6 +2539,7 @@ $('#seek').addEventListener('change', e => {
   S.book.moved = true; recordPos();
 });
 function pageBy(d) {
+  idleTouch();   // 리모컨·미디어 키로 넘겨도 '읽는 중'으로 봄
   if (!isFlow() || paged()) return turn(d);
   page.scrollBy(0, d * Math.max(80, page.clientHeight - S.set.size * S.set.lh * 1.5));
 }
@@ -2564,6 +2689,8 @@ function applySettings() {
   textEl.classList.toggle('tidy', !!(txtBook && s.tidy)); textEl.classList.toggle('dlg', !!(txtBook && s.dlg));
   document.documentElement.classList.toggle('eink', !!s.eink);
   $('#einkToggle').checked = !!s.eink; $('#restToggle').checked = !!s.rest;
+  $('#idleToggle').checked = !!s.idleOn; $('#idleRow').hidden = !s.idleOn;
+  if (document.activeElement !== $('#idleMin')) $('#idleMin').value = s.idleMin || 3;
   syncChrome();
   $('#o-size').textContent = s.size + 'px'; $('#o-lh').textContent = s.lh.toFixed(1); $('#o-margin').textContent = s.margin + 'px'; $('#o-vmargin').textContent = (s.vmargin || 0) + 'px';
   $('#o-weight').textContent = s.weight || 400; $('#o-lsp').textContent = (s.lsp || 0).toFixed(1);
@@ -2674,6 +2801,11 @@ $('#tapToggle').onchange = e => changeSetting({ tap: e.target.checked });
 $('#spreadToggle').onchange = e => changeSetting({ spread: e.target.checked });
 $('#einkToggle').onchange = e => changeSetting({ eink: e.target.checked });
 $('#restToggle').onchange = e => { changeSetting({ rest: e.target.checked }); restReset(); };
+$('#idleToggle').onchange = e => { idleTouch(); changeSetting({ idleOn: e.target.checked }); };
+$('#idleMin').onchange = e => {
+  const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 3));
+  e.target.value = v; idleTouch(); changeSetting({ idleMin: v });
+};
 $('#tidyToggle').onchange = e => changeSetting({ tidy: e.target.checked });
 $('#dlgToggle').onchange = e => changeSetting({ dlg: e.target.checked });
 chip('#comicChips', b => { if (b.dataset.comic !== S.set.comic) changeSetting({ comic: b.dataset.comic }); });
@@ -2696,7 +2828,7 @@ window.addEventListener('resize', relayout);
 try { new ResizeObserver(relayout).observe(page); } catch {}
 
 /* ---------- 시트 ---------- */
-const SHEETS = ['style', 'acc', 'panel', 'find', 'note', 'up', 'item', 'rec', 'info', 'exp'];
+const SHEETS = ['style', 'acc', 'panel', 'find', 'note', 'up', 'item', 'rec', 'info', 'exp', 'move'];
 function openSheet(n) { closeSheets(); hideSelBar(); $('#' + n + 'Scrim').hidden = false; $('#' + n + 'Sheet').hidden = false; }
 function closeSheets() { for (const n of SHEETS) { const sh = $('#' + n + 'Sheet'); $('#' + n + 'Scrim').hidden = true; sh.hidden = true; sh.style.transform = ''; } }
 /* 설정창 등: 위쪽(손잡이)이나 맨 위까지 올린 상태에서 아래로 끌어내리면 닫힘 */
@@ -2818,6 +2950,21 @@ function restShow() {
   hideSelBar(); clearInterval(restTimer);
   restTimer = setInterval(() => { n--; if (n <= 0) restHide(); else $('#restSec').textContent = n + '초'; }, 1000);
 }
+/* ---------- 자동으로 서재로 이동: 정한 시간(분) 동안 화면을 건드리지 않으면 위치 저장·동기화 후 서재로 ---------- */
+let idleLast = Date.now();
+function idleTouch() { idleLast = Date.now(); }
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, idleTouch, { capture: true, passive: true });
+page.addEventListener('scroll', idleTouch, { passive: true });
+function idleCheck() {
+  if (!S.set.idleOn || !S.book || S.book.loading || $('#reader').hidden || !$('#noteSheet').hidden) return;   // 메모 쓰는 중이면 그대로 둠
+  if (Date.now() - idleLast < (S.set.idleMin || 3) * 60000) return;
+  idleTouch(); restHide();
+  closeBook();   // 위치 기록 → 동기화(pushProg) → 서재 열기
+  toast('한동안 입력이 없어 읽은 위치를 동기화하고 서재로 이동했습니다.');
+}
+setInterval(idleCheck, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') idleCheck(); });   // 잠금 해제·앱 복귀 직후 바로 확인
+
 /* 휴식 화면: 아무 곳 탭·클릭, 키보드 아무 키, 마우스 휠로 닫기. 그 입력이 쪽 넘김 등으로 이어지지 않게 막음 */
 for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel'])
   window.addEventListener(ev, e => {

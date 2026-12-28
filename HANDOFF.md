@@ -1,7 +1,15 @@
 # Simple Viewer 인수인계 문서
 
-작성일: 2026-11-26 · 갱신: 2026-12-11 · 앱 버전: `app/version.js` 13.3.0 (서비스워커 캐시 `viewer-13.3.0`)
+작성일: 2026-11-26 · 갱신: 2026-12-28 · 앱 버전: `app/version.js` 13.4.0 (서비스워커 캐시 `viewer-13.4.0`)
 
+## 0-00. v13.4 변경 (2026-12-28)
+
+| 영역 | 내용 |
+|---|---|
+| 파일 이동 | 서재 `#selBtn`(선택 모드: `#library.picking`, `picked` Map) → `#pickBar` 이동 / ⋯ 메뉴 `#itemMove` → `openMove(items)` → `#moveSheet`(폴더 탐색, 새 폴더는 `moveExtra`로 가상 생성). 전체 트리 한 번 조회 후 `commitTree` 한 번, 항목별 `migrateLocal`. 같은 폴더·자기 안·같은 이름은 건너뜀 |
+| 자동 서재 이동 | `S.set.idleOn`(기본 false), `S.set.idleMin`(1~120, 기본 3). 입력(pointerdown·keydown·wheel·touchstart·본문 scroll·`pageBy`)마다 `idleTouch()`, 5초마다·앱 복귀 시 `idleCheck()` → `closeBook()`(위치 기록·push·서재). 메모 입력 중이면 보류 |
+| 목차 탭 | `#panelSheet .tabs` sticky 고정, 현재 목차 위치는 시트 안 `scrollTop`으로만 맞춤(이전 `scrollIntoView`가 시트를 밀어 탭이 가려짐) |
+| 동기화 시점(참고) | 저장: 읽는 중 3분마다(`PUSH_EVERY`), 백그라운드·창 닫기·서재 복귀, 북마크·설정 변경 4초 후, ⟳. 불러오기: 서재·책 열 때, 앱 복귀(30초 경과 시), 새로고침 |
 ## 0-0. v13.3 변경 (2026-12-11)
 
 | 영역 | 내용 |

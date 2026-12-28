@@ -133,6 +133,8 @@ with sync_playwright() as p:
     pg.evaluate("restShow()"); pg.keyboard.press('a'); pg.wait_for_timeout(100); ok('rest closes on any key', pg.evaluate("document.querySelector('#rest').hidden"))
     pg.wait_for_timeout(500)
     ex=pg.evaluate("(()=>{openExport([S.book.id]); const r={md:expBuild('md').text,csv:expBuild('csv').text,k:expBuild('kindle').text}; closeSheets(); return r})()")
+    r=pg.evaluate("(()=>{let n=0;const o=closeBook;closeBook=()=>{n++};S.set.idleOn=true;S.set.idleMin=3;idleLast=Date.now()-120000;idleCheck();const a=n;idleLast=Date.now()-181000;idleCheck();closeBook=o;S.set.idleOn=false;return [a,n]})()")
+    ok('auto library after idle minutes', r==[0,1], r)
     ok('export formats', ex['csv'].lstrip('﻿').startswith('"Highlight","Title"') and '==========' in ex['k'] and ex['md'].startswith('# '), ex['md'][:80])
     pg.evaluate("restHide()")
     pg.click('#customColors summary')
